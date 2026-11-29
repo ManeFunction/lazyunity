@@ -346,6 +346,7 @@ func (m *Model) modulePicker(title string, mods []unitycli.Module, ticked map[st
 	}
 	menu := newMenu(title, items)
 	menu.multi = true
+	menu.installs = true // every ticked module is to be installed: mark it [↓]
 	menu.wanted = 52
 	menu.hints = []hintItem{{"Toggle", "<space>"}, {"Confirm", "<enter>"}, {"Cancel", "<esc>"}}
 	menu.submit = func(m *Model, picked []menuItem) tea.Cmd {
@@ -472,9 +473,14 @@ func (m *Model) onPlan(msg planMsg) {
 	}
 	text := fmt.Sprintf("Install Unity %s", msg.opts.Version)
 	if len(names) > 0 {
-		text += " with " + strings.Join(names, ", ")
+		text += " and:"
+		for _, n := range names {
+			text += "\n - " + n
+		}
+	} else {
+		text += "."
 	}
-	text += ".\n\n" + downloadLine(msg.plan.TotalDownloadSize, msg.cached) +
+	text += "\n\n" + downloadLine(msg.plan.TotalDownloadSize, msg.cached) +
 		"\n\nInstalling accepts Unity's license terms for the Editor and each selected component."
 	opts, from := msg.opts, msg.from
 	title := "Install Unity " + opts.Version

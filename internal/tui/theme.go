@@ -54,6 +54,7 @@ type Theme struct {
 	Key     lipgloss.Style // keys in menus
 	Success lipgloss.Style
 	Warning lipgloss.Style
+	Error   lipgloss.Style
 	BarEdge lipgloss.Style // the brackets of a progress bar
 
 	// palette is the terminal's own RGB for the 16 ANSI colours, as far as it
@@ -148,6 +149,7 @@ func NewTheme(g config.GUI) (*Theme, error) {
 	t.Key = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
 	t.Success = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
 	t.Warning = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
+	t.Error = lipgloss.NewStyle().Foreground(lipgloss.Color("1")).Bold(true)
 	t.BarEdge = lipgloss.NewStyle().Foreground(lipgloss.Color("4"))
 	return t, firstErr
 }

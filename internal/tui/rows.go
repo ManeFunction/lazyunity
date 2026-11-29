@@ -141,7 +141,7 @@ func (m *Model) drawProject(r projectRow, w int, base lipgloss.Style, cols proje
 
 	row := newRow(base)
 	if r.IsFavorite {
-		row.text("★ ", th.Pinned)
+		row.text("♥ ", th.Pinned)
 	} else {
 		row.gap(2)
 	}

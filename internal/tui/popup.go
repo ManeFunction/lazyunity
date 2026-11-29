@@ -69,7 +69,7 @@ type menuPopup struct {
 	list  *list[menuItem]
 	multi bool
 	// installs, in a multi menu, marks a ticked item that is not installed
-	// yet with the pending arrow, as it is to be installed, in place of [x].
+	// yet with the pending arrow, as it is to be installed, in place of [✓].
 	installs bool
 	// submit receives the ticked items in multi mode.
 	submit func(m *Model, picked []menuItem) tea.Cmd
@@ -96,6 +96,8 @@ type menuPopup struct {
 	// confirmApply makes enter, with changes pending, ask before applying
 	// them.
 	confirmApply bool
+	// onTaskEnd, when set, runs when a task ends while the menu is open.
+	onTaskEnd func(m *Model, t *task)
 }
 
 // cancel closes the menu, or, with changes pending, asks what to do with them.
@@ -456,7 +458,7 @@ func (p *menuPopup) layers(m *Model) (box, tip string, reserve int) {
 		}
 	}
 	if p.multi {
-		labelW += 4 // "[x] "
+		labelW += 4 // "[✓] "
 	}
 	inner := keyW + labelW + rightW + 2
 	if keyW > 0 {
@@ -578,7 +580,7 @@ func (p *menuPopup) drawItem(th *Theme, it menuItem, w int, base lipgloss.Style,
 	case p.multi && it.checked && p.installs:
 		mark, markStyle = "[↓] ", th.Pending.Inherit(base)
 	case p.multi && it.checked:
-		label = "[x] " + label
+		label = "[✓] " + label
 	case p.multi:
 		label = "[ ] " + label
 	}
@@ -641,11 +643,19 @@ type confirmPopup struct {
 	yes     string // label of the yes answer, "Yes" by default
 	no      string // label of the no answer, "Cancel" by default
 	danger  bool
+	// warning, when set, follows the message after a blank line: its label
+	// in red, then its text.
+	warning *popupWarning
 	onYes   func(m *Model) tea.Cmd
 	onNo    func(m *Model) tea.Cmd
 	// extra are more answers, each on a key of its own, shown between yes
 	// and no.
 	extra []confirmKey
+}
+
+// popupWarning is a labelled warning under a popup's message.
+type popupWarning struct {
+	label, text string
 }
 
 // confirmKey is an extra answer of a confirmPopup.
@@ -696,6 +706,16 @@ func (p *confirmPopup) view(m *Model) string {
 	body := make([]string, 0, len(lines)+2)
 	for _, l := range lines {
 		body = append(body, " "+th.Bold.Render(l))
+	}
+	if wn := p.warning; wn != nil {
+		body = append(body, "")
+		for i, l := range wrapText(wn.label+" "+wn.text, w-4) {
+			if i == 0 && strings.HasPrefix(l, wn.label) {
+				body = append(body, " "+th.Error.Render(wn.label)+th.Bold.Render(strings.TrimPrefix(l, wn.label)))
+				continue
+			}
+			body = append(body, " "+th.Bold.Render(l))
+		}
 	}
 	body = append(body, "", " "+keys)
 	t := th

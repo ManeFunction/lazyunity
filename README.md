@@ -12,8 +12,8 @@ lazyunity is a thin, fast front end for the official [Unity CLI](https://docs.un
 
 ```
 ╭─[1]─Projects────────────────────────────────────────────────╮╭─[2]─Installed Editors - Releases────────────────────────────────────────────╮
-│★ Space Shooter  2h ago    6000.6.8f1             Linux      ││★ 6000.6.8f1      x86_64 Linux, Android, WebGL                               │
-│★ Neon Drift     5h ago    6000.6.8f1             Android    ││  6000.3.28f1 LTS x86_64 Linux, Android, WebGL                               │
+│♥ Space Shooter  2h ago    6000.6.8f1             Linux      ││★ 6000.6.8f1      x86_64 Linux, Android, WebGL                               │
+│♥ Neon Drift     5h ago    6000.6.8f1             Android    ││  6000.3.28f1 LTS x86_64 Linux, Android, WebGL                               │
 │  Tiny Kingdoms  1d ago    6000.3.28f1            WebGL      ││  2022.3.62f1 LTS x86_64 Linux, Windows, Android, iOS                        │
 │  Lighthouse VR  3d ago    6000.3.28f1→6000.6.8f1 Android    │╰──────────────────────────────────────────────────────────────────────1 of 3─╯
 │  Puzzle Garden  6d ago    2022.3.62f1            iOS→Android│╭─[3]─Tools───────────────────────────────────────────────────────────────────╮
@@ -131,7 +131,7 @@ Everything follows lazygit where lazygit has an equivalent. `?` shows the keys t
 | `v` | change the Unity version (a list of installed Editors) |
 | `p` | change the build platform (the platforms installed for that Editor) |
 | `f` | pin or unpin |
-| `n` | new project (name, folder, version, template, options) |
+| `n` | new project (name, folder, version, template, options, git) |
 | `a` | add an existing project |
 | `P` | add or remove OpenUPM packages (needs the OpenUPM CLI) |
 | `d` | remove from the list, or delete the folder (asks twice) |
@@ -140,6 +140,7 @@ Everything follows lazygit where lazygit has an equivalent. `?` shows the keys t
 | `i` | project details |
 | `y` | copy the path, name or version |
 | `C` | clean caches (Library, Temp ...) |
+| `g` | git tools: `git init`, `.gitignore`, `.gitattributes`, YAML merge tool on or off |
 
 **Editors, Installed Editors**
 
@@ -241,6 +242,28 @@ lazyunity can add [OpenUPM](https://openupm.com) packages to your projects throu
 ```
 
 **OpenUPM CLI fork.** Until [openupm/openupm-cli#430](https://github.com/openupm/openupm-cli/pull/430) is merged, I recommend the fork in the block above. It drops deprecated dependencies, so npm no longer floods the install with deprecation warnings. It also cuts the `npm audit` findings from 19 vulnerable production packages (one critical) to 5, and fixes `openupm login` with a username and password, which sent the email as the password and logged in to registry.npmjs.org instead of the registry you asked for. It needs Node.js 20.17+ or 22.9+. Uncomment the block to use it; leave it commented out for the official npm release.
+
+## Git
+
+`g` on a project opens **Git tools**. They need `git` on the `PATH`. If the project is in no repository, the popup offers `git init` in the project folder first and keeps the other items locked until then.
+
+1. **Add .gitignore** (`1`) writes a `.gitignore` into the project folder. It is based on GitHub's [Unity.gitignore](https://github.com/github/gitignore/blob/main/Unity.gitignore) plus the IDE and OS templates. It ignores:
+   - what Unity generates: `Library`, `Temp`, `Obj`, `Logs`, `UserSettings`, `Build(s)`, crash and recovery files;
+   - IDE files: `.idea`, `.vscode`, `.vs`, `.fleet`, `*.csproj`, `*.sln`;
+   - OS clutter: `.DS_Store`, `Thumbs.db`, `desktop.ini`, `.directory`.
+2. **Add .gitattributes** (`2`) writes a `.gitattributes` into the repository root:
+   - `* text=auto`: the repository keeps LF line endings. Windows checkouts get CRLF, and git converts them back to LF on commit. `.sh` files always use LF; `.bat`, `.cmd` and `.ps1` always use CRLF.
+   - Textures, audio, video, 3D models, fonts, archives, libraries and `LightingData.asset` are marked `binary`, so git never diffs or merges them.
+3. **Enable / Disable YAML merge tool** (`3`) sets up Unity's [smart merge](https://docs.unity.com/en-us/engine/current/manual/get-started/project-configuration/version-control/smart-merge) (`UnityYAMLMerge`), taken from the Editor the project uses:
+   - **A merge driver**: git merge, rebase and pull merge scenes, prefabs and other Unity YAML files with it, without opening any window. When conflicts are left, or the Editor is gone, git writes its usual conflict markers and marks the file conflicted.
+   - **A merge tool**: `git mergetool` (or `git mergetool -t unityyamlmerge` when you already have another merge tool) merges what it can and opens a fallback tool from Unity's `mergespecfile.txt` for the rest.
+   - The settings go into the repository's own `.git/config`, never your global one. The lines that send Unity files to the driver go at the end of `.gitattributes`, between `# >>> lazyunity` and `# <<< lazyunity` comments. Disabling removes both.
+   - When the project moves to another Unity version, lazyunity points the merge driver and tool at the new Editor the next time it lists the projects.
+   - Commit `.gitattributes`, so git sends Unity files to the driver for your teammates too. Git never runs commands from a repository, so each teammate enables the tool once in their clone.
+
+When a file is already there, items 1 and 2 ask whether to add only the lines it lacks (`enter`) or replace it (`r`).
+
+**New projects.** With git installed, `n` (new project) has a git step with four checkboxes: **Initialize a git repository** and the three items above, which stay locked while the first is unticked. If the new project's folder is already inside a repository, the first box starts unticked and the files go into that repository.
 
 ## Safety
 

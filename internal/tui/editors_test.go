@@ -247,7 +247,7 @@ func TestInstallANewEditorEndToEnd(t *testing.T) {
 		t.Errorf("the plan is asked for the ticked modules: %v", f.Calls())
 	}
 	out := screenText(m)
-	for _, want := range []string{"Install Unity 6000.5.1f1 with Web Build Support", "Download: 6.0 GB", "license terms"} {
+	for _, want := range []string{"Install Unity 6000.5.1f1 and:", " - Web Build Support", "Download: 6.0 GB", "license terms"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the confirmation should contain %q:\n%s", want, out)
 		}
@@ -480,7 +480,7 @@ func TestEditorUpdateEndToEnd(t *testing.T) {
 		t.Fatalf("asks about the old Editor:\n%s", screenText(m))
 	}
 	_, del := m.Update(keyMsg("enter"))
-	if out := screenText(m); !strings.Contains(out, "Move projects to Unity 2022.3.70f1") || !strings.Contains(out, "Old Platformer") {
+	if out := screenText(m); !strings.Contains(out, "Move projects to Unity 2022.3.70f1") || !strings.Contains(out, " - Old Platformer") {
 		t.Fatalf("then about its projects:\n%s", out)
 	}
 	_, move := m.Update(keyMsg("enter"))

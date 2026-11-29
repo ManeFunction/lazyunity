@@ -122,7 +122,7 @@ func TestMultiMenu(t *testing.T) {
 		return nil
 	}
 	m.push(menu)
-	if !strings.Contains(screenText(m), "[x] android") || !strings.Contains(screenText(m), "[ ] ios") {
+	if !strings.Contains(screenText(m), "[✓] android") || !strings.Contains(screenText(m), "[ ] ios") {
 		t.Errorf("checkboxes:\n%s", screenText(m))
 	}
 	press(m, "space") // tick ios
@@ -686,16 +686,16 @@ func TestMultiMenuGroupIsExclusive(t *testing.T) {
 	press(m, "j", "space") // full
 	press(m, "j", "space") // core replaces full
 	out := screenText(m)
-	if !strings.Contains(out, "[x] core") || !strings.Contains(out, "[ ] full") {
+	if !strings.Contains(out, "[✓] core") || !strings.Contains(out, "[ ] full") {
 		t.Errorf("one of the group:\n%s", out)
 	}
 	press(m, "space") // core off again
-	if out := screenText(m); strings.Contains(out, "[x]") {
+	if out := screenText(m); strings.Contains(out, "[✓]") {
 		t.Errorf("a group item can be unticked:\n%s", out)
 	}
 	press(m, "k", "k", "space") // plain does not touch the group
 	press(m, "j", "space")
-	if out := screenText(m); !strings.Contains(out, "[x] plain") || !strings.Contains(out, "[x] full") {
+	if out := screenText(m); !strings.Contains(out, "[✓] plain") || !strings.Contains(out, "[✓] full") {
 		t.Errorf("items outside the group stay:\n%s", out)
 	}
 }
@@ -715,7 +715,7 @@ func TestMultiMenuItemsWithTheSameLabel(t *testing.T) {
 	}
 	m.push(menu)
 	press(m, "j", "space")
-	if out := screenText(m); strings.Count(out, "[x] Same") != 1 {
+	if out := screenText(m); strings.Count(out, "[✓] Same") != 1 {
 		t.Errorf("only the second item is ticked:\n%s", out)
 	}
 	if menu.list.Cursor() != 1 {

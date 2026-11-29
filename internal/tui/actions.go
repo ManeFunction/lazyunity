@@ -49,7 +49,7 @@ func globalActions() []*action {
 			run: func(m *Model) tea.Cmd { m.startFilter(); return nil }},
 		{id: "universal.refresh", ctx: ctxGlobal, keys: []string{"R"}, desc: "Refresh",
 			run: func(m *Model) tea.Cmd { return m.reload(srcAll) }},
-		{id: "universal.nextScreenMode", ctx: ctxGlobal, keys: []string{"+"}, desc: "Next screen mode (full, projects, editors)",
+		{id: "universal.nextScreenMode", ctx: ctxGlobal, keys: []string{"+"}, desc: "Next screen mode (full | projects | editors)",
 			run: func(m *Model) tea.Cmd { m.cycleMode(1); return nil }},
 		{id: "universal.prevScreenMode", ctx: ctxGlobal, keys: []string{"_"}, desc: "Previous screen mode",
 			run: func(m *Model) tea.Cmd { m.cycleMode(-1); return nil }},

@@ -592,3 +592,41 @@ func TestPastedAddCommandIsLookedUp(t *testing.T) {
 		t.Errorf("the package is listed: %+v", items[len(items)-1])
 	}
 }
+
+// While a change of a project's packages is queued or runs, the popup shows
+// it, locked: an arrow on what it adds, a cross on what it removes. Once it
+// ends, the popup shows the packages afresh.
+func TestProjectPackagesWhileChanging(t *testing.T) {
+	m := newTestModel(t)
+	r := selectProject(t, m, "Space Shooter")
+	writeManifest(t, r.Path, `"com.manefunction.tools-unity": "2.0.0", "com.manefunction.tools-unity-ui": "2.0.0"`)
+	m.openupm = openupmState{checked: true, path: "/usr/bin/openupm"}
+	m.nextTaskID++
+	tk := &task{id: m.nextTaskID, title: "packages", works: []string{workProject(r.Path)}, status: taskRunning, pct: -1,
+		pkgs: &pkgChange{add: []string{"com.cysharp.unitask", "com.example.typed"}, remove: []string{pkgManeToolsUI}}}
+	m.tasks = append(m.tasks, tk)
+	press(m, "P")
+	p := topMenu(t, m)
+	out := screenText(m)
+	for _, want := range []string{"[↓] UniTask", "[↓] com.example.typed", "[✗] ManeTools for UI", "[✓] ManeTools"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("want %q while the change runs:\n%s", want, out)
+		}
+	}
+	p.list.SelectKey("com.cysharp.unitask")
+	press(m, "space")
+	if !strings.Contains(screenText(m), "[↓] UniTask") {
+		t.Errorf("the rows are locked while the change runs:\n%s", screenText(m))
+	}
+	writeManifest(t, r.Path, `"com.manefunction.tools-unity": "2.0.0", "com.cysharp.unitask": "2.5.0"`)
+	m.onTaskEnd(taskEndMsg{id: tk.id})
+	out = screenText(m)
+	for _, want := range []string{"[✓] UniTask", "[ ] ManeTools for UI"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("want %q once the change ended:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "[↓]") || strings.Contains(out, "[✗]") {
+		t.Errorf("nothing is pending once the change ended:\n%s", out)
+	}
+}

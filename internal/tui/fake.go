@@ -272,7 +272,7 @@ func (m *Model) useFake(f *Fake) {
 	case unitycli.ChannelStable, unitycli.ChannelBeta:
 		m.st.CLIChannel = f.CLI.Channel
 	}
-	m.host = demoHost{host: m.host, openupm: f.OpenUPM, verified: m.cliVerified}
+	m.host = demoHost{host: m.host, git: newMemGit(), openupm: f.OpenUPM, verified: m.cliVerified}
 	if src := m.cfg.OpenUPM; !src.FromRegistry() && f.OpenUPM.Version != "" {
 		// what an install from the configured repository would have recorded
 		m.st.OpenUPMBuild = &state.OpenUPMBuild{Repo: src.Repo, Ref: src.Ref,
@@ -323,6 +323,7 @@ func fakeModules(have []unity.Platform) []unitycli.Module {
 // says, and nothing it starts reaches the disk.
 type demoHost struct {
 	host
+	git      *memGit // git in memory: the Git tools work, on nothing
 	openupm  FakeOpenUPM
 	verified unitycli.Version // what Unity's CDN would say
 }
@@ -361,6 +362,8 @@ func (h demoHost) LatestOpenUPM(_ context.Context, src config.OpenUPM) (string, 
 }
 
 func (h demoHost) StartEditor(string, string, string) error { return nil }
+
+func (h demoHost) Git() (gitOps, bool) { return h.git, true }
 
 func (h demoHost) AddPackages(context.Context, string, string, []string) error { return nil }
 

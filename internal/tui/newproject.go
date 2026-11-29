@@ -180,35 +180,127 @@ func (m *Model) newProjectOptions(w newProject, template string) {
 				opts.Bare = false
 			}
 		}
-		openupmPath := m.openupm.path
-		if openupmPath == "" {
-			return m.createProject(w, opts, "", nil)
+		if g, ok := m.host.Git(); ok {
+			m.newProjectGit(w, opts, g)
+			return nil
 		}
-		m.push(m.packagesPicker(m.newProjectStep(6)+": OpenUPM packages", installedPackages{}, func(m *Model, add, _ []string) tea.Cmd {
-			return m.createProject(w, opts, openupmPath, add)
-		}))
-		return nil
+		return m.newProjectPackages(w, opts, nil, newGit{})
 	}
 	m.push(menu)
 }
 
-// newProjectStep is the title of a step of the wizard, which has a sixth
-// step, the OpenUPM packages, when the OpenUPM CLI is installed.
+// newProjectGit is the git step: a repository and the Git tools' three files
+// and settings. Without a repository to put them in, the three are locked.
+func (m *Model) newProjectGit(w newProject, opts unitycli.CreateOptions, g gitOps) {
+	const (
+		optInit       = "init"
+		optIgnore     = "ignore"
+		optAttributes = "attributes"
+		optMerge      = "merge"
+	)
+	const needRepo = "Tick Initialize a git repository first"
+	root, _ := g.Root(context.Background(), w.parent)
+	bin := m.yamlMerge(w.version)
+	initItem := menuItem{id: optInit, label: "Initialize a git repository", checked: root == "",
+		desc: "Runs git init in the new project's folder."}
+	if root != "" {
+		initItem.desc = displayPath(w.parent) + " is already in the git repository " + displayPath(root) +
+			". Leave this off to use it, or tick it to give the project its own repository."
+	}
+	items := []menuItem{
+		initItem,
+		{id: optIgnore, label: "Add .gitignore", checked: true, desc: gitDescIgnore},
+		{id: optAttributes, label: "Add .gitattributes", checked: true, desc: gitDescAttributes},
+		{id: optMerge, label: "Enable YAML merge tool", desc: gitDescMerge},
+	}
+	if bin == "" {
+		items[3].disabled = "UnityYAMLMerge is not in Unity " + w.version
+	}
+	menu := newMenu(m.newProjectStep(6)+": git", items)
+	menu.multi = true
+	menu.wanted = 56
+	// with no repository to go into, the other three are off and locked;
+	// with one, they unlock, and all but the YAML merge tool are ticked
+	lock := func(items []menuItem, on bool) {
+		if root != "" {
+			return
+		}
+		for i := range items {
+			if items[i].id == optInit || items[i].disabled != "" {
+				continue
+			}
+			if on {
+				items[i].locked, items[i].checked = "", items[i].id != optMerge
+			} else {
+				items[i].locked, items[i].checked = needRepo, false
+			}
+		}
+	}
+	lock(items, initItem.checked)
+	menu.list.SetItems(items)
+	menu.onToggle = func(items []menuItem, id string, on bool) {
+		if id == optInit {
+			lock(items, on)
+		}
+	}
+	menu.submit = func(m *Model, picked []menuItem) tea.Cmd {
+		ng := newGit{root: root, bin: bin}
+		for _, p := range picked {
+			switch p.id {
+			case optInit:
+				ng.init = true
+			case optIgnore:
+				ng.ignore = true
+			case optAttributes:
+				ng.attributes = true
+			case optMerge:
+				ng.merge = true
+			}
+		}
+		return m.newProjectPackages(w, opts, g, ng)
+	}
+	m.push(menu)
+}
+
+// newProjectPackages is the OpenUPM step, when the OpenUPM CLI is installed,
+// and then the project is created.
+func (m *Model) newProjectPackages(w newProject, opts unitycli.CreateOptions, g gitOps, ng newGit) tea.Cmd {
+	openupmPath := m.openupm.path
+	if openupmPath == "" {
+		return m.createProject(w, opts, g, ng, "", nil)
+	}
+	step := 6
+	if g != nil {
+		step = 7
+	}
+	m.push(m.packagesPicker(m.newProjectStep(step)+": OpenUPM packages", installedPackages{}, func(m *Model, add, _ []string) tea.Cmd {
+		return m.createProject(w, opts, g, ng, openupmPath, add)
+	}))
+	return nil
+}
+
+// newProjectStep is the title of a step of the wizard, which has a git
+// step when git is installed, and an OpenUPM packages step when the OpenUPM
+// CLI is.
 func (m *Model) newProjectStep(n int) string {
 	total := 5
+	if _, ok := m.host.Git(); ok {
+		total++
+	}
 	if m.openupm.path != "" {
-		total = 6
+		total++
 	}
 	return fmt.Sprintf("New project (%d/%d)", n, total)
 }
 
-// createProject creates the project. With packages, they are added with the
-// OpenUPM CLI before the Editor opens, so Unity resolves everything at once.
-func (m *Model) createProject(w newProject, opts unitycli.CreateOptions, openupmPath string, packages []string) tea.Cmd {
-	return m.withCLI(func(c unityCLI) tea.Cmd { return m.queueCreate(c, w, opts, openupmPath, packages) })
+// createProject creates the project, then sets up git as ng says. With
+// packages, they are added with the OpenUPM CLI before the Editor opens, so
+// Unity resolves everything at once.
+func (m *Model) createProject(w newProject, opts unitycli.CreateOptions, g gitOps, ng newGit, openupmPath string, packages []string) tea.Cmd {
+	return m.withCLI(func(c unityCLI) tea.Cmd { return m.queueCreate(c, w, opts, g, ng, openupmPath, packages) })
 }
 
-func (m *Model) queueCreate(c unityCLI, w newProject, opts unitycli.CreateOptions, openupmPath string, packages []string) tea.Cmd {
+func (m *Model) queueCreate(c unityCLI, w newProject, opts unitycli.CreateOptions, g gitOps, ng newGit, openupmPath string, packages []string) tea.Cmd {
 	h := m.host
 	open := opts.Open
 	if len(packages) > 0 {
@@ -222,6 +314,11 @@ func (m *Model) queueCreate(c unityCLI, w newProject, opts unitycli.CreateOption
 		do: func(ctx context.Context) error {
 			if err := c.CreateProject(ctx, opts); err != nil {
 				return err
+			}
+			if g != nil && ng.any() {
+				if err := ng.apply(ctx, g, w.path(), w.version); err != nil {
+					return fmt.Errorf("the project was created, but setting up git failed: %w", err)
+				}
 			}
 			if len(packages) == 0 {
 				return nil

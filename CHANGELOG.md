@@ -15,15 +15,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   - **Your selection:** the packages from your `config.yml`.
   - **Other installed:** the project's other OpenUPM packages, any of which you can remove.
 
-  Installed packages show a green check; untick one to remove it with `openupm remove`. A package ticked to be added shows `[↓]`. `o` opens a package's GitHub page. If you close the popup with changes not applied, it asks whether to apply or discard them.
+  Installed packages show a green check; untick one to remove it with `openupm remove`. A package ticked to be added shows `[↓]`. `o` opens a package's GitHub page. If you close the popup with changes not applied, it asks whether to apply or discard them. If you open the popup while a change to the project's packages is queued or running, it shows that change, locked: `[↓]` on what is being added and `[✗]` on what is being removed. When the change ends, the popup refreshes.
+- The module pickers (installing an Editor, adding modules, updating an Editor) mark ticked modules with `[↓]`, as they are to be installed, instead of `[x]`.
 - A field at the bottom of that popup adds any package. lazyunity looks it up in the OpenUPM registry and adds it to the last group, ticked; the package installs when you apply the popup. During the lookup, the popup and the app don't close.
 - Dependencies in that popup. Ticking a ManeTools module ticks ManeTools, and unticking ManeTools unticks its modules. A package the project has only as a dependency of another one (from `Packages/packages-lock.json`) shows as installed and stays locked while a ticked package needs it. Once nothing needs it, it unlocks; if you leave it ticked, lazyunity adds it to the manifest at its current version. So you can remove Sound Maneger and keep ManeTools in one pass.
 - `openupm.packages` in `config.yml` adds your own packages to that popup, in their own group, optionally pinned to a version (`com.example.package@1.2.3`).
 - `openupm.showManePackages` and `openupm.showOftenUsed` in `config.yml` show or hide the Mane Packages and Often used groups. Both are `true` by default.
+- A Git tools popup: press `g` on a project. If the project is in no repository, it offers `git init` first. Its three items:
+  - **Add .gitignore** writes a Unity `.gitignore` into the project folder. It covers Unity's generated folders, IDE files (`.idea`, `.vscode`, `.vs`, `*.csproj`, `*.sln`) and OS clutter (`.DS_Store`, `Thumbs.db`, `desktop.ini`).
+  - **Add .gitattributes** writes a `.gitattributes` into the repository root. It keeps LF line endings in the repository, gives Windows checkouts CRLF, and marks textures, audio, video, models, fonts, archives and libraries as binary.
+  - **Enable / Disable YAML merge tool** sets up Unity's UnityYAMLMerge from the project's Editor as a merge driver and a `git mergetool` tool, in the repository's own git config.
+
+  When a file is already there, the popup asks whether to add the missing lines or replace the file.
+- The YAML merge tool follows its project: when the project moves to another Unity version, lazyunity points the tool at the new Editor.
+- A git step in the new project wizard: initialize a repository, and add the three Git tools items. They stay locked until the first box is ticked, unless the project's folder is already inside a repository.
 
 ### Changed
 
 - With the OpenUPM CLI installed, the new project wizard has a sixth step: the OpenUPM packages popup. The ManeTools options moved there from the fifth step.
+- The Editor install confirmation lists the modules one per line, and the offer to move projects after an Editor update lists the projects the same way, instead of in one comma-separated sentence.
+- Pinned projects are marked with `♥` instead of `★`. The star now marks only the default Editor.
 
 ### Removed
 

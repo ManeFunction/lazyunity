@@ -550,6 +550,14 @@ func (m *Model) projectPackages(r projectRow) tea.Cmd {
 }
 
 func (m *Model) pushProjectPackages(r projectRow, exe string, in installedPackages) tea.Cmd {
+	m.push(m.projectPackagesMenu(r, exe, in))
+	return nil
+}
+
+// projectPackagesMenu is the popup of a project's packages. While a change
+// to them is queued or runs, it shows that change and cannot be edited, and
+// once the change ends it shows the packages afresh.
+func (m *Model) projectPackagesMenu(r projectRow, exe string, in installedPackages) *menuPopup {
 	menu := m.packagesPicker("OpenUPM packages for "+r.name(), in, func(m *Model, add, remove []string) tea.Cmd {
 		if len(add) == 0 && len(remove) == 0 {
 			return nil
@@ -557,8 +565,111 @@ func (m *Model) pushProjectPackages(r projectRow, exe string, in installedPackag
 		return m.changePackages(r, exe, add, remove)
 	})
 	menu.confirmApply = true // the project changes at once: ask first
-	m.push(menu)
-	return nil
+	t := m.packagesTask(r.Path)
+	if t == nil {
+		return menu
+	}
+	showPackagesChange(menu, t.pkgs)
+	menu.onTaskEnd = func(m *Model, ended *task) {
+		if ended != t {
+			return
+		}
+		in, err := readInstalled(r.Path)
+		if err != nil {
+			return
+		}
+		fresh := m.projectPackagesMenu(r, exe, in)
+		if cur, ok := menu.list.Selected(); ok {
+			fresh.list.SelectKey(cur.id)
+		}
+		for i, p := range m.popups {
+			if p == menu {
+				m.popups[i] = fresh
+			}
+		}
+	}
+	return menu
+}
+
+// pkgChange is what a task changing a project's packages adds and removes,
+// by package id.
+type pkgChange struct{ add, remove []string }
+
+// packagesTask is the queued or running task changing a project's packages.
+func (m *Model) packagesTask(path string) *task {
+	t := m.taskOn(workProject(path))
+	if t == nil || t.pkgs == nil || t.status == taskDone {
+		return nil
+	}
+	return t
+}
+
+// packagesBusy is why the packages popup cannot be edited while they change.
+const packagesBusy = "Wait for the change of the packages to finish"
+
+// showPackagesChange makes the popup show the change c, under way: what it
+// adds with the arrow, what it removes with the cross. Every row is locked,
+// as the project takes one change at a time.
+func showPackagesChange(menu *menuPopup, c *pkgChange) {
+	adding := map[string]bool{}
+	for _, id := range c.add {
+		adding[id] = true
+	}
+	removing := map[string]bool{}
+	for _, id := range c.remove {
+		removing[id] = true
+	}
+	items := append([]menuItem(nil), menu.list.Items()...)
+	have := map[string]bool{}
+	for _, it := range items {
+		have[it.id] = true
+	}
+	extra := map[string]bool{}
+	for _, id := range c.add {
+		if have[id] {
+			continue
+		}
+		if !have[groupHeading(groupProject)] {
+			items = append(items, menuItem{id: groupHeading(groupProject), label: groupTitles[groupProject], heading: true})
+			have[groupHeading(groupProject)] = true
+		}
+		items = append(items, menuItem{id: id, label: id})
+		have[id], extra[id] = true, true
+	}
+	for i := range items {
+		it := &items[i]
+		if it.heading {
+			continue
+		}
+		it.locked = packagesBusy
+		switch {
+		case adding[it.id]:
+			it.checked, it.installed = true, false
+		case removing[it.id]:
+			it.checked, it.installed = false, true
+		}
+	}
+	menu.list.SetItems(items)
+	menu.onToggle, menu.entry, menu.pending, menu.confirmApply = nil, nil, nil, false
+	menu.submit = func(*Model, []menuItem) tea.Cmd { return nil }
+	menu.hints = []hintItem{{"GitHub", "o"}, {"Close", "<esc>"}}
+	if open := menu.itemKeys["o"]; open != nil {
+		menu.itemKeys["o"] = func(m *Model, it menuItem) tea.Cmd {
+			if extra[it.id] {
+				return m.openPackagePage(upmPackage{id: it.id, name: it.id})
+			}
+			return open(m, it)
+		}
+	}
+}
+
+// refIDs are the package ids of refs such as "com.example.package@1.2.0".
+func refIDs(refs []string) []string {
+	out := make([]string, len(refs))
+	for i, ref := range refs {
+		out[i], _ = config.ParsePackage(ref)
+	}
+	return out
 }
 
 // changePackages removes, then adds, packages of a project, as a task.
@@ -577,6 +688,7 @@ func (m *Model) changePackages(r projectRow, exe string, add, remove []string) t
 		label:    r.name() + ": " + what,
 		works:    []string{workProject(r.Path)},
 		removing: len(add) == 0,
+		pkgs:     &pkgChange{add: refIDs(add), remove: remove},
 		msg:      "OpenUPM is changing the packages",
 		do: func(ctx context.Context) error {
 			if len(remove) > 0 {

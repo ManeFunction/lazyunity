@@ -410,7 +410,7 @@ func TestMouseWheelScrolls(t *testing.T) {
 func TestRelativeTimesAndMissingProjectsShow(t *testing.T) {
 	m := newTestModel(t)
 	out := screenText(m)
-	for _, want := range []string{"2h ago", "3d ago", "✗ missing", "★ Space Shooter", "6000.6.8f1", "Android", "Linux"} {
+	for _, want := range []string{"2h ago", "3d ago", "✗ missing", "♥ Space Shooter", "6000.6.8f1", "Android", "Linux"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the screen should contain %q", want)
 		}

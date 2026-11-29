@@ -504,7 +504,7 @@ func TestFlowsWithoutTheCLIExplainItIsNeeded(t *testing.T) {
 		"open a project":    func(m *Model) tea.Cmd { r := m.projectsTab.Items()[0]; return m.runOpen(r, m.planOpen(r)) },
 		"pin a project":     func(m *Model) tea.Cmd { return m.togglePin(m.projectsTab.Items()[0]) },
 		"create a project": func(m *Model) tea.Cmd {
-			return m.createProject(newProject{name: "G", parent: t.TempDir()}, unitycli.CreateOptions{}, "", nil)
+			return m.createProject(newProject{name: "G", parent: t.TempDir()}, unitycli.CreateOptions{}, nil, newGit{}, "", nil)
 		},
 		"remove a module": func(m *Model) tea.Cmd {
 			m.removeModuleConfirm(m.inv.editors()[0], unitycli.Module{ID: "webgl", Name: "WebGL"})

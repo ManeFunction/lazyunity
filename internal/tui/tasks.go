@@ -34,6 +34,9 @@ type task struct {
 	// removing marks a task that removes what it works on, such as a module,
 	// so its rows show a cross instead of a download arrow.
 	removing bool
+	// pkgs, for a task changing a project's packages, is what it adds and
+	// removes, so the packages popup can show it while it is queued or runs.
+	pkgs *pkgChange
 	// keep marks a task that must not be stopped halfway, such as an
 	// uninstall: the CLI deletes files as it goes, so a stopped one leaves a
 	// broken Editor behind. It cannot be cancelled, and lazyunity will not
@@ -348,6 +351,11 @@ func (m *Model) onTaskEnd(msg taskEndMsg) tea.Cmd {
 		m.removeTask(t)
 		m.showError(t.title, msg.err)
 		m.dropFollowUps(t)
+	}
+	for _, p := range m.popups {
+		if mp, ok := p.(*menuPopup); ok && mp.onTaskEnd != nil {
+			mp.onTaskEnd(m, t)
+		}
 	}
 	if t.after != nil {
 		cmds = append(cmds, t.after(m, msg.err))

@@ -39,10 +39,8 @@ func (m *Model) updateConfirm(e editorRow) {
 	}
 	m.push(&confirmPopup{
 		title: "Update Unity " + e.Version, yes: "Choose modules",
-		message: fmt.Sprintf("Install Unity %s, the newest patch of Unity %s?\n\n"+
-			"The modules Unity %s has are ticked in the next step. Once the install is queued, "+
-			"lazyunity asks whether to uninstall %s and whether to move its projects to %s.",
-			to, unityLine(e.Version), e.Version, e.Version, to),
+		message: fmt.Sprintf("Install Unity %s, the newest patch of Unity %s?",
+			to, unityLine(e.Version)),
 		onYes: func(m *Model) tea.Cmd { return m.updateModulesCmd(e) },
 	})
 }
@@ -136,11 +134,16 @@ func (m *Model) askMoveProjects(from, to string, install *task) {
 	if len(shown) > 5 {
 		shown = append(shown[:5:5], fmt.Sprintf("and %d more", len(names)-5))
 	}
+	var list strings.Builder
+	for _, n := range shown {
+		list.WriteString("\n - ")
+		list.WriteString(n)
+	}
 	m.push(&confirmPopup{
 		title: "Move projects to Unity " + to, yes: "Move", no: "Leave them",
-		message: fmt.Sprintf("Move these projects to Unity %s?\n\n%s open with Unity %s: %s.\n\n"+
+		message: fmt.Sprintf("Move %s from Unity %s to Unity %s:%s\n\n"+
 			"As with v, each one moves the next time it opens. The change applies once %s is installed.",
-			to, plural(len(paths), "project"), from, strings.Join(shown, ", "), to),
+			plural(len(paths), "project"), from, to, list.String(), to),
 		onYes: func(m *Model) tea.Cmd { return m.enqueueAfter(install, moveProjectsTask(from, to, paths)) },
 	})
 }

@@ -84,6 +84,7 @@ type hostRecorder struct {
 	openupm       string                     // the OpenUPM CLI found, if any
 	openupmLatest string                     // what LatestOpenUPM answers
 	verifiedCLI   string                     // what LatestVerifiedCLI answers; empty: the CDN could not tell
+	git           *memGit                    // the git Git answers; nil: git is not installed
 	err           error                      // what every start answers
 }
 
@@ -149,6 +150,13 @@ func (h *hostRecorder) LookupPackage(_ context.Context, id string) (openupm.Pack
 		return p, nil
 	}
 	return openupm.Package{}, fmt.Errorf("%s: %w", id, openupm.ErrNoPackage)
+}
+
+func (h *hostRecorder) Git() (gitOps, bool) {
+	if h.git == nil {
+		return nil, false
+	}
+	return h.git, true
 }
 
 // newTestModel builds a Model at 120x36 with its first layout done.

@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/ManeFunction/lazyunity/internal/config"
+	"github.com/ManeFunction/lazyunity/internal/gitsetup"
 	"github.com/ManeFunction/lazyunity/internal/launch"
 	"github.com/ManeFunction/lazyunity/internal/openupm"
 	"github.com/ManeFunction/lazyunity/internal/unitycli"
@@ -43,6 +44,8 @@ type host interface {
 	PackageRepo(ctx context.Context, id string) (string, error)
 	// LookupPackage asks the OpenUPM registry for a package.
 	LookupPackage(ctx context.Context, id string) (openupm.Package, error)
+	// Git is what the Git tools run on; ok is false when git is not installed.
+	Git() (g gitOps, ok bool)
 }
 
 // machine is the host lazyunity runs on.
@@ -101,6 +104,14 @@ func (h machine) PackageRepo(ctx context.Context, id string) (string, error) {
 
 func (h machine) LookupPackage(ctx context.Context, id string) (openupm.Package, error) {
 	return openupm.Lookup(ctx, http.DefaultClient, openupm.Registry, id)
+}
+
+func (h machine) Git() (gitOps, bool) {
+	exe, err := h.env.LookPath("git")
+	if err != nil {
+		return nil, false
+	}
+	return realGit{gitsetup.Git{Exe: exe}}, true
 }
 
 // edit opens path in the code editor: os.edit from config.yml, started on its

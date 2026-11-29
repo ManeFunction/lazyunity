@@ -88,6 +88,9 @@ func TestOpenWithAnotherVersionAsksFirst(t *testing.T) {
 	if cmd != nil || len(m.popups) != 1 || !strings.Contains(screenText(m), "Open with another version") {
 		t.Fatalf("changing version needs a confirmation:\n%s", screenText(m))
 	}
+	if !strings.Contains(screenText(m), "Known Unity CLI issue:") {
+		t.Errorf("the popup warns about the signed-out Editor:\n%s", screenText(m))
+	}
 	if len(f.Calls()) != 0 {
 		t.Error("nothing runs before the user agrees")
 	}
@@ -639,7 +642,7 @@ func TestNewProjectWizard(t *testing.T) {
 		t.Fatalf("step 4:\n%s", out)
 	}
 	press(m, "j", "enter") // 3D URP
-	if !strings.Contains(screenText(m), "New project (5/5)") || !strings.Contains(screenText(m), "[ ] Link to Unity Cloud") || !strings.Contains(screenText(m), "[x] Add Unity's recommended") {
+	if !strings.Contains(screenText(m), "New project (5/5)") || !strings.Contains(screenText(m), "[ ] Link to Unity Cloud") || !strings.Contains(screenText(m), "[✓] Add Unity's recommended") {
 		t.Fatalf("step 5:\n%s", screenText(m))
 	}
 	_, cmd = m.Update(keyMsg("enter")) // the defaults: no cloud, recommended packages and settings (not bare)

@@ -47,6 +47,8 @@ func projectActions() []*action {
 			func(m *Model, r projectRow) tea.Cmd { return m.projectInfoCmd(r) }),
 		on(&action{id: "projects.copy", ctx: ctxProjects, keys: []string{"y"}, desc: "Copy the path, name or version"},
 			func(m *Model, r projectRow) tea.Cmd { m.copyMenu(r); return nil }),
+		on(&action{id: "projects.git", ctx: ctxProjects, keys: []string{"g"}, desc: "Git tools: .gitignore, .gitattributes, YAML merge"},
+			func(m *Model, r projectRow) tea.Cmd { return m.gitTools(r) }),
 		on(&action{id: "projects.clean", ctx: ctxProjects, keys: []string{"C"}, desc: "Clean the project's caches (Library, Temp ...)"},
 			func(m *Model, r projectRow) tea.Cmd { m.cleanConfirm(r); return nil }),
 	}
@@ -124,7 +126,11 @@ func (m *Model) openProject(r projectRow) tea.Cmd {
 		m.push(&confirmPopup{
 			title: "Open with another version", yes: "Open",
 			message: fmt.Sprintf("Open %s with Unity %s? The project was made with %s, so Unity will ask to change it.", r.name(), p.version, r.Version),
-			onYes:   func(m *Model) tea.Cmd { return m.runOpen(r, p) },
+			warning: &popupWarning{
+				label: "Known Unity CLI issue:",
+				text:  "if the project takes a long time to open because of the conversion, the Editor may start signed out. In that case, close it and open the project again.",
+			},
+			onYes: func(m *Model) tea.Cmd { return m.runOpen(r, p) },
 		})
 	default:
 		return m.runOpen(r, p)
