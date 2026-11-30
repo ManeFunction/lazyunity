@@ -576,7 +576,7 @@ func (p *menuPopup) drawItem(th *Theme, it menuItem, w int, base lipgloss.Style,
 	case p.multi && it.installed && it.checked:
 		mark, markStyle = "[✓] ", th.Success.Inherit(base)
 	case p.multi && it.installed:
-		mark, markStyle = "[✗] ", th.Missing.Inherit(base)
+		mark, markStyle = "[x] ", th.Missing.Inherit(base)
 	case p.multi && it.checked && p.installs:
 		mark, markStyle = "[↓] ", th.Pending.Inherit(base)
 	case p.multi && it.checked:

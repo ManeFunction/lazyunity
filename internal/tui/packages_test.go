@@ -135,7 +135,7 @@ func TestProjectPackages(t *testing.T) {
 	}
 	p.list.SelectKey(pkgManeToolsUI)
 	press(m, "space")
-	if !strings.Contains(screenText(m), "[✗] ManeTools for UI") {
+	if !strings.Contains(screenText(m), "[x] ManeTools for UI") {
 		t.Errorf("an unticked installed package is crossed out:\n%s", screenText(m))
 	}
 	p.list.SelectKey("com.example.extra")
@@ -608,7 +608,7 @@ func TestProjectPackagesWhileChanging(t *testing.T) {
 	press(m, "P")
 	p := topMenu(t, m)
 	out := screenText(m)
-	for _, want := range []string{"[↓] UniTask", "[↓] com.example.typed", "[✗] ManeTools for UI", "[✓] ManeTools"} {
+	for _, want := range []string{"[↓] UniTask", "[↓] com.example.typed", "[x] ManeTools for UI", "[✓] ManeTools"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("want %q while the change runs:\n%s", want, out)
 		}
@@ -626,7 +626,7 @@ func TestProjectPackagesWhileChanging(t *testing.T) {
 			t.Errorf("want %q once the change ended:\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "[↓]") || strings.Contains(out, "[✗]") {
+	if strings.Contains(out, "[↓]") || strings.Contains(out, "[x]") {
 		t.Errorf("nothing is pending once the change ended:\n%s", out)
 	}
 }

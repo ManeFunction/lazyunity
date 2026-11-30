@@ -259,7 +259,7 @@ func (m *Model) drawModule(mod unitycli.Module, w int, base lipgloss.Style, cols
 	t := m.moduleTask(mod)
 	switch {
 	case t != nil && t.removing && mod.IsInstalled:
-		row.text("[✗] ", th.Missing) // being removed
+		row.text("[x] ", th.Missing) // being removed
 	case t != nil && !t.removing && !mod.IsInstalled:
 		row.text("[↓] ", th.Pending) // being installed
 	case mod.IsInstalled:
