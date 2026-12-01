@@ -3,10 +3,8 @@ package tui
 import (
 	"context"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -15,8 +13,8 @@ import (
 	"github.com/ManeFunction/lazyunity/internal/unitycli"
 )
 
-// gitOps is what the Git tools do to a repository. realGit runs git; the
-// fake mode and the tests keep it in memory.
+// gitOps is what the Git tools do to a repository. gitsetup.Git runs git;
+// memGit, for the fake mode and the tests, keeps it in memory.
 type gitOps interface {
 	// Root is the top folder of the repository dir is in, "" when none.
 	Root(ctx context.Context, dir string) (string, error)
@@ -24,132 +22,34 @@ type gitOps interface {
 	Merge(ctx context.Context, repo string) (gitsetup.MergeState, error)
 	EnableMerge(ctx context.Context, repo string, l gitsetup.Link) error
 	DisableMerge(ctx context.Context, repo string) error
-	// WriteGitignore and WriteAttributes write the templates, as gitsetup's
-	// functions do, and say how many lines they wrote or added.
+	// WriteGitignore and WriteAttributes write the templates, and say how
+	// many lines they wrote or added.
 	WriteGitignore(project string, replace bool) (int, error)
 	WriteAttributes(repo string, replace bool) (int, error)
 	Exists(path string) bool
+	// FindYAMLMerge is the UnityYAMLMerge of the Editor in versionDir, or "".
+	FindYAMLMerge(goos, versionDir string) string
 }
 
-// realGit is gitOps on the machine.
-type realGit struct{ gitsetup.Git }
-
-func (realGit) WriteGitignore(project string, replace bool) (int, error) {
-	return gitsetup.WriteGitignore(project, replace)
-}
-
-func (realGit) WriteAttributes(repo string, replace bool) (int, error) {
-	return gitsetup.WriteAttributes(repo, replace)
-}
-
-func (realGit) Exists(path string) bool { _, err := os.Stat(path); return err == nil }
-
-// memGit is gitOps in memory, for the fake mode and the tests.
-type memGit struct {
-	mu    sync.Mutex
-	repos map[string]bool
-	files map[string]string
-	merge map[string]gitsetup.MergeState
-	err   error // what every change answers
-}
-
-func newMemGit() *memGit {
-	return &memGit{repos: map[string]bool{}, files: map[string]string{}, merge: map[string]gitsetup.MergeState{}}
-}
-
-func (g *memGit) Root(_ context.Context, dir string) (string, error) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	for d := filepath.Clean(dir); ; d = filepath.Dir(d) {
-		if g.repos[d] {
-			return d, nil
-		}
-		if filepath.Dir(d) == d {
-			return "", nil
-		}
-	}
-}
-
-func (g *memGit) Init(_ context.Context, dir string) error {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.err == nil {
-		g.repos[filepath.Clean(dir)] = true
-	}
-	return g.err
-}
-
-func (g *memGit) Merge(_ context.Context, repo string) (gitsetup.MergeState, error) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	return g.merge[repo], nil
-}
-
-func (g *memGit) EnableMerge(_ context.Context, repo string, l gitsetup.Link) error {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.err == nil {
-		g.merge[repo] = gitsetup.MergeState{Enabled: true, Ours: true, Link: l}
-	}
-	return g.err
-}
-
-func (g *memGit) DisableMerge(_ context.Context, repo string) error {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.err == nil {
-		delete(g.merge, repo)
-	}
-	return g.err
-}
-
-func (g *memGit) WriteGitignore(project string, replace bool) (int, error) {
-	return g.write(gitsetup.GitignorePath(project), gitsetup.Gitignore, replace, gitsetup.IgnoreStyle)
-}
-
-func (g *memGit) WriteAttributes(repo string, replace bool) (int, error) {
-	return g.write(gitsetup.AttributesPath(repo), gitsetup.Gitattributes, replace, gitsetup.AttributesStyle)
-}
-
-// write adds the lines a file lacks, or replaces it, as gitsetup.Apply does.
-func (g *memGit) write(path, content string, replace bool, s gitsetup.Style) (int, error) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.err != nil {
-		return 0, g.err
-	}
-	old := g.files[path]
-	if replace {
-		old = ""
-	}
-	text, n := gitsetup.AddMissing(old, content, s)
-	g.files[path] = text
-	return n, nil
-}
-
-func (g *memGit) Exists(path string) bool {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	_, ok := g.files[path]
-	return ok
-}
+var _ gitOps = gitsetup.Git{}
 
 // ---- the binary -----------------------------------------------------------------
 
 // yamlMerge is the UnityYAMLMerge of an installed Editor, or "".
-func (m *Model) yamlMerge(version string) string {
+func (m *Model) yamlMerge(g gitOps, version string) string {
+	return g.FindYAMLMerge(m.goos, m.editorDir(version))
+}
+
+// editorDir is the version folder of an installed Editor, or "".
+func (m *Model) editorDir(version string) string {
 	ed := m.editorFor(version)
 	if ed == nil {
 		return ""
 	}
-	dir := ed.Dir
-	if dir == "" {
-		dir = unity.VersionDir(unity.NormalizeLocation(ed.Location, m.goos), m.goos)
+	if ed.Dir != "" {
+		return ed.Dir
 	}
-	if m.fake != nil {
-		return filepath.Join(dir, "UnityYAMLMerge") // nothing is on the disk in the fake mode
-	}
-	return gitsetup.Find(m.goos, dir)
+	return unity.VersionDir(unity.NormalizeLocation(ed.Location, m.goos), m.goos)
 }
 
 // ---- the popup ------------------------------------------------------------------
@@ -161,6 +61,7 @@ type gitInfo struct {
 	attributes bool   // the root has a .gitattributes
 	merge      gitsetup.MergeState
 	rel        string // the project folder, relative to root
+	bin        string // UnityYAMLMerge of the project's Editor, "" when none
 }
 
 type gitInfoMsg struct {
@@ -190,14 +91,17 @@ func (m *Model) git() gitOps {
 	return g
 }
 
-func readGitInfo(ctx context.Context, g gitOps, project string) (gitInfo, error) {
+// readGitInfo reads what the popup shows; editorDir is the version folder of
+// the project's Editor, "" when it is not installed.
+func readGitInfo(ctx context.Context, g gitOps, goos, project, editorDir string) (gitInfo, error) {
 	root, err := g.Root(ctx, project)
 	if err != nil || root == "" {
 		return gitInfo{}, err
 	}
 	info := gitInfo{root: root, rel: gitsetup.ProjectRel(root, project),
 		gitignore:  g.Exists(gitsetup.GitignorePath(project)),
-		attributes: g.Exists(gitsetup.AttributesPath(root))}
+		attributes: g.Exists(gitsetup.AttributesPath(root)),
+		bin:        g.FindYAMLMerge(goos, editorDir)}
 	info.merge, err = g.Merge(ctx, root)
 	return info, err
 }
@@ -212,8 +116,9 @@ func (m *Model) gitTools(r projectRow) tea.Cmd {
 	if g == nil {
 		return nil
 	}
+	goos, dir := m.goos, m.editorDir(r.Version)
 	return func() tea.Msg {
-		info, err := readGitInfo(context.Background(), g, r.Path)
+		info, err := readGitInfo(context.Background(), g, goos, r.Path, dir)
 		return gitInfoMsg{row: r, info: info, err: err}
 	}
 }
@@ -273,7 +178,7 @@ func (m *Model) gitMenu(r projectRow, info gitInfo) *menuPopup {
 			merge.right = "off"
 		}
 		merge.run = func(m *Model) tea.Cmd { return m.gitEnableMerge(r, info) }
-		if noRepo == "" && m.yamlMerge(r.Version) == "" {
+		if noRepo == "" && info.bin == "" {
 			merge.disabled = fmt.Sprintf("UnityYAMLMerge comes with the Editor: install Unity %s first", r.Version)
 		}
 	}
@@ -353,21 +258,16 @@ func (m *Model) gitAddAttributes(r projectRow, info gitInfo) tea.Cmd {
 		func(g gitOps, replace bool) (int, error) { return g.WriteAttributes(info.root, replace) })
 }
 
-func (m *Model) mergeLink(r projectRow, root string) (gitsetup.Link, bool) {
-	bin := m.yamlMerge(r.Version)
-	return gitsetup.Link{Project: gitsetup.ProjectRel(root, r.Path), Editor: r.Version, Binary: bin}, bin != ""
-}
-
 func (m *Model) gitEnableMerge(r projectRow, info gitInfo) tea.Cmd {
 	g := m.git()
 	if g == nil {
 		return nil
 	}
-	l, ok := m.mergeLink(r, info.root)
-	if !ok {
+	if info.bin == "" {
 		m.toastf(toastWarn, "UnityYAMLMerge comes with the Editor: install Unity %s first", r.Version)
 		return nil
 	}
+	l := gitsetup.Link{Project: info.rel, Editor: r.Version, Binary: info.bin}
 	return m.gitRun(r, "Setting up the YAML merge tool",
 		fmt.Sprintf("YAML merge tool on (%s). Commit .gitattributes.", r.Version),
 		func(ctx context.Context) error { return g.EnableMerge(ctx, info.root, l) })
@@ -401,7 +301,7 @@ func (m *Model) syncMergeCmd(ps []unitycli.Project) tea.Cmd {
 		if m.missing[p.Path] {
 			continue
 		}
-		if bin := m.yamlMerge(p.Version); bin != "" {
+		if bin := m.yamlMerge(g, p.Version); bin != "" {
 			todo = append(todo, want{projectRow{Project: p}, bin})
 		}
 	}

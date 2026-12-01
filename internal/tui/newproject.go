@@ -201,7 +201,7 @@ func (m *Model) newProjectGit(w newProject, opts unitycli.CreateOptions, g gitOp
 	)
 	const needRepo = "Tick Initialize a git repository first"
 	root, _ := g.Root(context.Background(), w.parent)
-	bin := m.yamlMerge(w.version)
+	bin := m.yamlMerge(g, w.version)
 	initItem := menuItem{id: optInit, label: "Initialize a git repository", checked: root == "",
 		desc: "Runs git init in the new project's folder."}
 	if root != "" {

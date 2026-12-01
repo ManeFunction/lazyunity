@@ -15,6 +15,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/ManeFunction/lazyunity/internal/config"
+	"github.com/ManeFunction/lazyunity/internal/gitsetup"
 	"github.com/ManeFunction/lazyunity/internal/state"
 	"github.com/ManeFunction/lazyunity/internal/unity"
 	"github.com/ManeFunction/lazyunity/internal/unitycli"
@@ -272,7 +273,7 @@ func (m *Model) useFake(f *Fake) {
 	case unitycli.ChannelStable, unitycli.ChannelBeta:
 		m.st.CLIChannel = f.CLI.Channel
 	}
-	m.host = demoHost{host: m.host, git: newMemGit(), openupm: f.OpenUPM, verified: m.cliVerified}
+	m.host = demoHost{host: m.host, git: fakeGit(), openupm: f.OpenUPM, verified: m.cliVerified}
 	if src := m.cfg.OpenUPM; !src.FromRegistry() && f.OpenUPM.Version != "" {
 		// what an install from the configured repository would have recorded
 		m.st.OpenUPMBuild = &state.OpenUPMBuild{Repo: src.Repo, Ref: src.Ref,
@@ -364,6 +365,13 @@ func (h demoHost) LatestOpenUPM(_ context.Context, src config.OpenUPM) (string, 
 func (h demoHost) StartEditor(string, string, string) error { return nil }
 
 func (h demoHost) Git() (gitOps, bool) { return h.git, true }
+
+// fakeGit is the git of the fake mode.
+func fakeGit() *memGit {
+	g := newMemGit()
+	g.everyEditor = true
+	return g
+}
 
 func (h demoHost) AddPackages(context.Context, string, string, []string) error { return nil }
 
@@ -671,4 +679,105 @@ func (d *demoCLI) Log() []unitycli.LogEntry {
 		return d.real.Log()
 	}
 	return nil
+}
+
+// memGit is gitOps in memory, for the fake mode and the tests.
+type memGit struct {
+	mu    sync.Mutex
+	repos map[string]bool
+	files map[string]string
+	merge map[string]gitsetup.MergeState
+	err   error // what every change answers
+	// everyEditor gives every Editor a UnityYAMLMerge, for the fake mode.
+	everyEditor bool
+}
+
+func newMemGit() *memGit {
+	return &memGit{repos: map[string]bool{}, files: map[string]string{}, merge: map[string]gitsetup.MergeState{}}
+}
+
+// FindYAMLMerge looks on the disk, as the tests put a UnityYAMLMerge there;
+// in the fake mode every Editor has one, as nothing is on the disk.
+func (g *memGit) FindYAMLMerge(goos, versionDir string) string {
+	if g.everyEditor && versionDir != "" {
+		return filepath.Join(versionDir, "UnityYAMLMerge")
+	}
+	return gitsetup.Find(goos, versionDir)
+}
+
+func (g *memGit) Root(_ context.Context, dir string) (string, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	for d := filepath.Clean(dir); ; d = filepath.Dir(d) {
+		if g.repos[d] {
+			return d, nil
+		}
+		if filepath.Dir(d) == d {
+			return "", nil
+		}
+	}
+}
+
+func (g *memGit) Init(_ context.Context, dir string) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.err == nil {
+		g.repos[filepath.Clean(dir)] = true
+	}
+	return g.err
+}
+
+func (g *memGit) Merge(_ context.Context, repo string) (gitsetup.MergeState, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.merge[repo], nil
+}
+
+func (g *memGit) EnableMerge(_ context.Context, repo string, l gitsetup.Link) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.err == nil {
+		g.merge[repo] = gitsetup.MergeState{Enabled: true, Ours: true, Link: l}
+	}
+	return g.err
+}
+
+func (g *memGit) DisableMerge(_ context.Context, repo string) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.err == nil {
+		delete(g.merge, repo)
+	}
+	return g.err
+}
+
+func (g *memGit) WriteGitignore(project string, replace bool) (int, error) {
+	return g.write(gitsetup.GitignorePath(project), gitsetup.Gitignore, replace, gitsetup.IgnoreStyle)
+}
+
+func (g *memGit) WriteAttributes(repo string, replace bool) (int, error) {
+	return g.write(gitsetup.AttributesPath(repo), gitsetup.Gitattributes, replace, gitsetup.AttributesStyle)
+}
+
+// write adds the lines a file lacks, or replaces it, as gitsetup.Apply does.
+func (g *memGit) write(path, content string, replace bool, s gitsetup.Style) (int, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.err != nil {
+		return 0, g.err
+	}
+	old := g.files[path]
+	if replace {
+		old = ""
+	}
+	text, n := gitsetup.AddMissing(old, content, s)
+	g.files[path] = text
+	return n, nil
+}
+
+func (g *memGit) Exists(path string) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	_, ok := g.files[path]
+	return ok
 }

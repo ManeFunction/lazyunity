@@ -111,7 +111,7 @@ func (h machine) Git() (gitOps, bool) {
 	if err != nil {
 		return nil, false
 	}
-	return realGit{gitsetup.Git{Exe: exe}}, true
+	return gitsetup.Git{Exe: exe}, true
 }
 
 // edit opens path in the code editor: os.edit from config.yml, started on its

@@ -87,10 +87,10 @@ func TestAddMissingAttributesGoFirst(t *testing.T) {
 // With real git: the user's binary, LFS and -text rules keep winning over
 // the template once its missing lines are added.
 func TestWriteAttributesKeepsTheUsersRules(t *testing.T) {
-	dir, _, run := repo(t)
+	dir, g, run := repo(t)
 	mine := "*.png filter=lfs diff=lfs merge=lfs -text\n*.dat binary\nAssets/Raw/** -text\n"
 	os.WriteFile(AttributesPath(dir), []byte(mine), 0o644)
-	if _, err := WriteAttributes(dir, false); err != nil {
+	if _, err := g.WriteAttributes(dir, false); err != nil {
 		t.Fatal(err)
 	}
 	for _, path := range []string{"a.png", "b.dat", "Assets/Raw/c.asset", "Assets/Raw/d.prefab"} {
@@ -106,8 +106,8 @@ func TestWriteAttributesKeepsTheUsersRules(t *testing.T) {
 // Unity YAML files are left to text=auto, which never converts binary
 // content: an .asset or a scene can be binary.
 func TestTemplateLeavesUnityFilesToTextAuto(t *testing.T) {
-	dir, _, run := repo(t)
-	if _, err := WriteAttributes(dir, false); err != nil {
+	dir, g, run := repo(t)
+	if _, err := g.WriteAttributes(dir, false); err != nil {
 		t.Fatal(err)
 	}
 	for path, want := range map[string]string{"a.asset": "auto", "b.prefab": "auto", "c.unity": "auto", "d.meta": "set", "LightingData.asset": "unset"} {

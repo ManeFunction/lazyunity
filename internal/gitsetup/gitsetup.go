@@ -191,7 +191,7 @@ func newline(text []byte) string {
 }
 
 // WriteGitignore writes Gitignore into the project folder, as Apply does.
-func WriteGitignore(project string, replace bool) (int, error) {
+func (Git) WriteGitignore(project string, replace bool) (int, error) {
 	return Apply(GitignorePath(project), Gitignore, replace, IgnoreStyle)
 }
 
@@ -199,7 +199,7 @@ func WriteGitignore(project string, replace bool) (int, error) {
 // does, leaving a pattern the file sets alone. Added lines go before the
 // file's own rules, so that those still win; the smart merge lines stay, and
 // stay last, where they win.
-func WriteAttributes(repo string, replace bool) (int, error) {
+func (Git) WriteAttributes(repo string, replace bool) (int, error) {
 	path := AttributesPath(repo)
 	old, err := os.ReadFile(path)
 	had := err == nil && HasMergeBlock(string(old))
@@ -220,6 +220,9 @@ func WriteAttributes(repo string, replace bool) (int, error) {
 	}
 	return n, writeMergeBlock(path, true)
 }
+
+// Exists reports whether there is something at path.
+func (Git) Exists(path string) bool { _, err := os.Stat(path); return err == nil }
 
 // AttributePattern is the pattern of a .gitattributes line, so that Apply
 // leaves a pattern the file already sets alone.
@@ -449,6 +452,9 @@ func Candidates(goos, versionDir string) []string {
 		return []string{filepath.Join(versionDir, "Editor", "Data", "Tools", "UnityYAMLMerge")}
 	}
 }
+
+// FindYAMLMerge is Find, for the Git tools.
+func (Git) FindYAMLMerge(goos, versionDir string) string { return Find(goos, versionDir) }
 
 // Find returns the UnityYAMLMerge of the Editor in versionDir, or "".
 func Find(goos, versionDir string) string {
