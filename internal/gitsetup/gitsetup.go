@@ -51,12 +51,20 @@ func (g Git) Root(ctx context.Context, dir string) (string, error) {
 	}
 	out, err := g.run(ctx, dir, "rev-parse", "--show-toplevel")
 	if err != nil {
-		if exitCode(err) == 128 { // not a repository
+		if notARepository(out, err) {
 			return "", nil
 		}
 		return "", err
 	}
 	return filepath.Clean(filepath.FromSlash(out)), nil
+}
+
+// notARepository reports whether git failed because there is no repository.
+// Other failures exit with 128 too, such as a repository of another user
+// ("dubious ownership") or a .git/config git cannot read: those are errors,
+// with git's own hint. git runs with LC_ALL=C, so its messages are English.
+func notARepository(out string, err error) bool {
+	return exitCode(err) == 128 && strings.Contains(strings.ToLower(out), "not a git repository")
 }
 
 // Init makes dir, creating it if needed, a git repository.

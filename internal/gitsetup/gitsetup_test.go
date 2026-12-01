@@ -193,6 +193,26 @@ func TestRootAndInit(t *testing.T) {
 	}
 }
 
+// Only "not a git repository" means none: git exits with 128 for other
+// failures too, and those are errors.
+func TestDubiousOwnershipIsAnError(t *testing.T) {
+	exe, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("needs git")
+	}
+	dir := t.TempDir()
+	cmd := exec.Command(exe, "rev-parse", "--show-toplevel")
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	if !notARepository(string(out), err) {
+		t.Fatalf("outside a repository: %q %v", out, err)
+	}
+	dubious := "fatal: detected dubious ownership in repository at '/x'\nTo add an exception for this directory, call: ..."
+	if notARepository(dubious, err) { // the same exit code, 128
+		t.Error("dubious ownership counts as no repository")
+	}
+}
+
 func TestEnableAndDisableMerge(t *testing.T) {
 	dir, g, run := repo(t)
 	ctx := context.Background()
