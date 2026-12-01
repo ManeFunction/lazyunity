@@ -342,11 +342,11 @@ func (m *Model) modulePicker(title string, mods []unitycli.Module, ticked map[st
 	var items []menuItem
 	for _, x := range mods {
 		byID[x.ID] = x
-		items = append(items, menuItem{id: x.ID, label: x.Name, right: humanBytes(x.DownloadBytes), checked: ticked[x.ID]})
+		// every ticked module is to be installed: it shows [↓]
+		items = append(items, menuItem{id: x.ID, label: x.Name, right: humanBytes(x.DownloadBytes), checked: ticked[x.ID], stock: stockMissing})
 	}
 	menu := newMenu(title, items)
 	menu.multi = true
-	menu.installs = true // every ticked module is to be installed: mark it [↓]
 	menu.wanted = 52
 	menu.hints = []hintItem{{"Toggle", "<space>"}, {"Confirm", "<enter>"}, {"Cancel", "<esc>"}}
 	menu.submit = func(m *Model, picked []menuItem) tea.Cmd {

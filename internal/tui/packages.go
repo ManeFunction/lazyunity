@@ -325,8 +325,11 @@ func pkgItem(p upmPackage, in installedPackages) menuItem {
 	case p.version != "":
 		right = strings.TrimSpace(right + " @" + p.version)
 	}
-	has := in.has(p.id)
-	return menuItem{id: p.id, label: p.name, right: right, checked: has, installed: has}
+	it := menuItem{id: p.id, label: p.name, right: right, stock: stockMissing}
+	if in.has(p.id) {
+		it.checked, it.stock = true, stockHave
+	}
+	return it
 }
 
 // groupHeading is the id of a group's heading row.
@@ -361,7 +364,6 @@ func (m *Model) packagesPicker(title string, in installedPackages, submit func(m
 	lock(items)
 	menu := newMenu(title, items)
 	menu.multi = true
-	menu.installs = true
 	menu.wanted = 64
 	follow := tickDeps(pkgs)
 	menu.onToggle = func(items []menuItem, id string, on bool) {
@@ -691,9 +693,9 @@ func showPackagesChange(menu *menuPopup, c *pkgChange) {
 		it.locked = packagesBusy
 		switch {
 		case adding[it.id]:
-			it.checked, it.installed = true, false
+			it.checked, it.stock = true, stockMissing
 		case removing[it.id]:
-			it.checked, it.installed = false, true
+			it.checked, it.stock = false, stockHave
 		}
 	}
 	menu.list.SetItems(items)

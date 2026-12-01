@@ -257,16 +257,20 @@ func (m *Model) drawModule(mod unitycli.Module, w int, base lipgloss.Style, cols
 	// A finished task lingers in the list after the modules reload, so the
 	// icon follows what the task does, not only whether there is one.
 	t := m.moduleTask(mod)
+	mark := tickOff
 	switch {
 	case t != nil && t.removing && mod.IsInstalled:
-		row.text("[x] ", th.Missing) // being removed
+		mark = tickRemove // being removed
 	case t != nil && !t.removing && !mod.IsInstalled:
-		row.text("[↓] ", th.Pending) // being installed
+		mark = tickAdd // being installed
 	case mod.IsInstalled:
-		row.text("[✓] ", th.Success)
-	default:
-		row.text("[ ] ", th.Dim)
+		mark = tickHave
 	}
+	st, ok := mark.coloured(th)
+	if !ok {
+		st = th.Dim
+	}
+	row.text(mark.glyph(), st)
 	nameW := max(w-4-cols.category-cols.size-2, 8)
 	row.add(mod.Name, th.Text, nameW).gap(1)
 	row.add(mod.Category, th.Dim, cols.category).gap(1)

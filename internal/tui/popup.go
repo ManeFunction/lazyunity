@@ -53,9 +53,9 @@ type menuItem struct {
 	// heading rows label a group and cannot be picked.
 	heading bool
 	checked bool
-	// installed, in a multi menu, marks what is already there: ticked, it
-	// shows a green check; unticked, a red cross, as it is to be removed.
-	installed bool
+	// stock, in a multi menu of things to install, says whether the item is
+	// installed, which changes what its tick shows: see mark.
+	stock stock
 	// group, in a multi menu, makes the items of the same group exclusive:
 	// ticking one unticks the others.
 	group string
@@ -68,9 +68,6 @@ type menuPopup struct {
 	title string
 	list  *list[menuItem]
 	multi bool
-	// installs, in a multi menu, marks a ticked item that is not installed
-	// yet with the pending arrow, as it is to be installed, in place of [✓].
-	installs bool
 	// submit receives the ticked items in multi mode.
 	submit func(m *Model, picked []menuItem) tea.Cmd
 	// filterable menus filter as you type, like lazygit's keybindings menu.
@@ -565,6 +562,69 @@ func (p *menuPopup) withEntryRow(m *Model, lines []string, inner int) []string {
 	return append(lines, label+field)
 }
 
+// stock is whether an item of a menu of things to install is installed.
+type stock uint8
+
+const (
+	stockNone    stock = iota // not a thing to install: a plain tick
+	stockMissing              // not installed: ticked, it is to be installed
+	stockHave                 // installed: unticked, it is to be removed
+)
+
+// mark is the tick an item shows.
+func (it menuItem) mark() tickMark {
+	switch {
+	case it.stock == stockHave && it.checked:
+		return tickHave
+	case it.stock == stockHave:
+		return tickRemove
+	case it.stock == stockMissing && it.checked:
+		return tickAdd
+	case it.checked:
+		return tickOn
+	}
+	return tickOff
+}
+
+// tickMark is the box in front of a row that can be ticked, here and in the
+// modules list.
+type tickMark uint8
+
+const (
+	tickOff    tickMark = iota // [ ]
+	tickOn                     // [✓], a plain tick
+	tickHave                   // [✓] in green: installed, and stays
+	tickRemove                 // [x] in red: installed, and to be removed
+	tickAdd                    // [↓]: to be installed
+)
+
+// glyph is the box, with the space after it.
+func (t tickMark) glyph() string {
+	switch t {
+	case tickOn, tickHave:
+		return "[✓] "
+	case tickRemove:
+		return "[x] "
+	case tickAdd:
+		return "[↓] "
+	}
+	return "[ ] "
+}
+
+// coloured reports whether the box has a colour of its own, and which;
+// otherwise it takes the style of the text it is in front of.
+func (t tickMark) coloured(th *Theme) (lipgloss.Style, bool) {
+	switch t {
+	case tickHave:
+		return th.Success, true
+	case tickRemove:
+		return th.Missing, true
+	case tickAdd:
+		return th.Pending, true
+	}
+	return lipgloss.Style{}, false
+}
+
 func (p *menuPopup) drawItem(th *Theme, it menuItem, w int, base lipgloss.Style, keyW, rightW int) string {
 	if it.heading {
 		return th.ActiveBorder.Render(fit("─── "+it.label, w))
@@ -572,17 +632,13 @@ func (p *menuPopup) drawItem(th *Theme, it menuItem, w int, base lipgloss.Style,
 	label := it.label
 	mark := ""
 	var markStyle lipgloss.Style
-	switch {
-	case p.multi && it.installed && it.checked:
-		mark, markStyle = "[✓] ", th.Success.Inherit(base)
-	case p.multi && it.installed:
-		mark, markStyle = "[x] ", th.Missing.Inherit(base)
-	case p.multi && it.checked && p.installs:
-		mark, markStyle = "[↓] ", th.Pending.Inherit(base)
-	case p.multi && it.checked:
-		label = "[✓] " + label
-	case p.multi:
-		label = "[ ] " + label
+	if p.multi {
+		t := it.mark()
+		if st, ok := t.coloured(th); ok {
+			mark, markStyle = t.glyph(), st.Inherit(base)
+		} else {
+			label = t.glyph() + label
+		}
 	}
 	labelStyle := base
 	switch {
