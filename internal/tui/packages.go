@@ -430,8 +430,7 @@ func (m *Model) openPackagePage(p upmPackage) tea.Cmd {
 
 // projectPackages opens the popup for a project.
 func (m *Model) projectPackages(r projectRow) tea.Cmd {
-	if r.Missing {
-		m.toastf(toastError, "The folder of %s is gone: %s", r.name(), displayPath(r.Path))
+	if m.folderGone(r) {
 		return nil
 	}
 	exe := m.openupm.path

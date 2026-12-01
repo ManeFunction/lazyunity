@@ -99,11 +99,19 @@ func (m *Model) planOpen(r projectRow) openPlan {
 	return planOpen(r, m.editorFor(r.effVersion()), m.cli != nil)
 }
 
+// folderGone says so, and reports true, when the folder of a project is gone.
+func (m *Model) folderGone(r projectRow) bool {
+	if r.Missing {
+		m.toastf(toastError, "The folder of %s is gone: %s", r.name(), displayPath(r.Path))
+	}
+	return r.Missing
+}
+
 func (m *Model) openProject(r projectRow) tea.Cmd {
 	p := m.planOpen(r)
 	switch p.route {
 	case openMissing:
-		m.toastf(toastError, "The folder of %s is gone: %s", r.name(), displayPath(r.Path))
+		m.folderGone(r)
 	case openInstall:
 		m.push(&confirmPopup{
 			title: "Editor not installed", yes: "Install",

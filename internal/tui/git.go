@@ -102,8 +102,7 @@ func readGitInfo(ctx context.Context, g gitOps, goos, project, editorDir string)
 
 // gitTools opens the Git tools popup of a project, once git has answered.
 func (m *Model) gitTools(r projectRow) tea.Cmd {
-	if r.Missing {
-		m.toastf(toastError, "The folder of %s is gone: %s", r.name(), displayPath(r.Path))
+	if m.folderGone(r) {
 		return nil
 	}
 	g := m.git()

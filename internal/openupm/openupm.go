@@ -47,20 +47,20 @@ func Version(ctx context.Context, exe string) string {
 
 // Add adds packages to the project in dir.
 func Add(ctx context.Context, exe, dir string, packages []string) error {
-	cmd := exec.CommandContext(ctx, exe, append([]string{"add"}, packages...)...)
-	cmd.Dir = dir
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("openupm add %s: %w: %s", strings.Join(packages, " "), err, strings.TrimSpace(string(out)))
-	}
-	return nil
+	return run(ctx, exe, dir, "add", packages)
 }
 
 // Remove removes packages from the project in dir.
 func Remove(ctx context.Context, exe, dir string, packages []string) error {
-	cmd := exec.CommandContext(ctx, exe, append([]string{"remove"}, packages...)...)
+	return run(ctx, exe, dir, "remove", packages)
+}
+
+// run runs the CLI's command on packages in dir.
+func run(ctx context.Context, exe, dir, command string, packages []string) error {
+	cmd := exec.CommandContext(ctx, exe, append([]string{command}, packages...)...)
 	cmd.Dir = dir
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("openupm remove %s: %w: %s", strings.Join(packages, " "), err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("openupm %s %s: %w: %s", command, strings.Join(packages, " "), err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }
