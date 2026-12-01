@@ -63,13 +63,6 @@ func LoadManifest(path string) (Manifest, error) {
 	return doc, nil
 }
 
-// ReadManifest returns the packages the project at path depends on, by name,
-// with the version (or URL) each is asked for, from Packages/manifest.json.
-func ReadManifest(path string) (map[string]string, error) {
-	mf, err := LoadManifest(path)
-	return mf.Dependencies, err
-}
-
 // LockFile is where Unity records every package it resolved for a project,
 // with those pulled in by other packages.
 var LockFile = filepath.Join("Packages", "packages-lock.json")

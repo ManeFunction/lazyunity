@@ -414,9 +414,10 @@ func (m *Model) openPackagePage(p upmPackage) tea.Cmd {
 	h := m.host
 	m.toastf(toastInfo, "Looking up %s…", p.id)
 	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), packageLookupTimeout)
 		defer cancel()
-		u, err := h.PackageRepo(ctx, p.id)
+		info, err := h.LookupPackage(ctx, p.id)
+		u := info.Repo
 		if err != nil || u == "" {
 			u = "https://openupm.com/packages/" + p.id + "/"
 		}
@@ -443,10 +444,6 @@ func (m *Model) projectPackages(r projectRow) tea.Cmd {
 		m.showError("Reading the packages of "+r.name(), err)
 		return nil
 	}
-	return m.pushProjectPackages(r, exe, in)
-}
-
-func (m *Model) pushProjectPackages(r projectRow, exe string, in installedPackages) tea.Cmd {
 	m.push(m.projectPackagesMenu(r, exe, in))
 	return nil
 }

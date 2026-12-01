@@ -6,15 +6,15 @@ import (
 	"testing"
 )
 
-func TestReadManifest(t *testing.T) {
+func TestLoadManifest(t *testing.T) {
 	dir := t.TempDir()
-	if _, err := ReadManifest(dir); err == nil {
+	if _, err := LoadManifest(dir); err == nil {
 		t.Error("a project without a manifest is an error")
 	}
 	os.MkdirAll(filepath.Join(dir, "Packages"), 0o755)
 	os.WriteFile(filepath.Join(dir, ManifestFile), []byte(`{"dependencies": {"com.cysharp.unitask": "2.5.11"}, "scopedRegistries": []}`), 0o644)
-	deps, err := ReadManifest(dir)
-	if err != nil || deps["com.cysharp.unitask"] != "2.5.11" || len(deps) != 1 {
+	mf, err := LoadManifest(dir)
+	if deps := mf.Dependencies; err != nil || deps["com.cysharp.unitask"] != "2.5.11" || len(deps) != 1 {
 		t.Errorf("%v %v", deps, err)
 	}
 }

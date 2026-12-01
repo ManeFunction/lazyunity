@@ -2,7 +2,6 @@ package tui
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -79,7 +78,6 @@ type hostRecorder struct {
 	editors       []string // exe, then the project, then the target, joined by spaces
 	added         [][]string
 	removed       [][]string
-	repos         map[string]string          // what PackageRepo answers, by package
 	known         map[string]openupm.Package // what LookupPackage finds, by package
 	openupm       string                     // the OpenUPM CLI found, if any
 	openupmLatest string                     // what LatestOpenUPM answers
@@ -138,13 +136,6 @@ func (h *hostRecorder) ReadPackages(dir string) (installedPackages, error) { ret
 func (h *hostRecorder) RemovePackages(_ context.Context, exe, dir string, packages []string) error {
 	h.removed = append(h.removed, packages)
 	return h.err
-}
-
-func (h *hostRecorder) PackageRepo(_ context.Context, id string) (string, error) {
-	if u, ok := h.repos[id]; ok {
-		return u, nil
-	}
-	return "", errors.New("no repository")
 }
 
 func (h *hostRecorder) LookupPackage(_ context.Context, id string) (openupm.Package, error) {

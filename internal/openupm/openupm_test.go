@@ -175,7 +175,9 @@ func TestLookup(t *testing.T) {
 	}
 }
 
-func TestRepositoryURL(t *testing.T) {
+// Lookup finds a package's repository at the top of its document, or in its
+// newest version, as a browsable URL.
+func TestLookupRepository(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/com.example.top":
@@ -195,9 +197,9 @@ func TestRepositoryURL(t *testing.T) {
 		"com.example.none":   "",
 		"com.example.gone":   "",
 	} {
-		got, err := RepositoryURL(context.Background(), srv.Client(), srv.URL, id)
-		if got != want || (want == "") != (err != nil) {
-			t.Errorf("%s: %q, %v", id, got, err)
+		p, err := Lookup(context.Background(), srv.Client(), srv.URL, id)
+		if p.Repo != want || (id == "com.example.gone") != (err != nil) {
+			t.Errorf("%s: %q, %v", id, p.Repo, err)
 		}
 	}
 }

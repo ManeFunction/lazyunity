@@ -128,19 +128,6 @@ func Lookup(ctx context.Context, client *http.Client, registry, id string) (Pack
 	return p, nil
 }
 
-// RepositoryURL asks the registry for the web page of a package's source
-// repository, from the repository field of its package.json.
-func RepositoryURL(ctx context.Context, client *http.Client, registry, id string) (string, error) {
-	p, err := Lookup(ctx, client, registry, id)
-	if err != nil {
-		return "", err
-	}
-	if p.Repo == "" {
-		return "", fmt.Errorf("%s names no repository", id)
-	}
-	return p.Repo, nil
-}
-
 // webURL turns a package.json repository field, a string or {"url": ...},
 // into a browsable https URL; "" when it is neither.
 func webURL(raw json.RawMessage) string {

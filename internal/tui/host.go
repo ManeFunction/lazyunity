@@ -41,9 +41,6 @@ type host interface {
 	RemovePackages(ctx context.Context, exe, dir string, packages []string) error
 	// ReadPackages reads the packages the project in dir has.
 	ReadPackages(dir string) (installedPackages, error)
-	// PackageRepo asks the OpenUPM registry for the web page of a package's
-	// source repository.
-	PackageRepo(ctx context.Context, id string) (string, error)
 	// LookupPackage asks the OpenUPM registry for a package.
 	LookupPackage(ctx context.Context, id string) (openupm.Package, error)
 	// Git is what the Git tools run on; ok is false when git is not installed.
@@ -100,10 +97,6 @@ func (h machine) AddPackages(ctx context.Context, exe, dir string, packages []st
 
 func (h machine) RemovePackages(ctx context.Context, exe, dir string, packages []string) error {
 	return openupm.Remove(ctx, exe, dir, packages)
-}
-
-func (h machine) PackageRepo(ctx context.Context, id string) (string, error) {
-	return openupm.RepositoryURL(ctx, http.DefaultClient, openupm.Registry, id)
 }
 
 func (h machine) LookupPackage(ctx context.Context, id string) (openupm.Package, error) {

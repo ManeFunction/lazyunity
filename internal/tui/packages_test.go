@@ -307,7 +307,7 @@ func TestPackagePageOpensGitHub(t *testing.T) {
 	p := m.packagesPicker("P", installedPackages{}, nil)
 	m.push(p)
 	h := recorder(m)
-	h.repos = map[string]string{"com.example.known": "https://github.com/example/known"}
+	h.known = map[string]openupm.Package{"com.example.known": {Name: "com.example.known", Repo: "https://github.com/example/known"}}
 	p.list.SelectKey("com.cysharp.unitask")
 	press(m, "o")
 	for _, id := range []string{"com.example.known", "com.example.unknown"} {
