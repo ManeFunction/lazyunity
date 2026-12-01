@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	tea "charm.land/bubbletea/v2"
-
 	"github.com/ManeFunction/lazyunity/internal/gitsetup"
 )
 
@@ -233,8 +231,6 @@ func TestNewProjectLeavesTheRepositorysAttributes(t *testing.T) {
 		t.Fatalf("the repository's .gitattributes changed: %q", got)
 	}
 }
-
-var _ tea.Msg = gitInfoMsg{}
 
 // The wizard numbers its steps from the tools installed when it started:
 // with git and the OpenUPM CLI, the packages step is the seventh.

@@ -282,12 +282,6 @@ func (m *Model) handleData(msg tea.Msg) tea.Cmd {
 		m.onCacheInfo(msg)
 	case templatesMsg:
 		m.onTemplates(msg)
-	case gitInfoMsg:
-		m.onGitInfo(msg)
-	case gitDoneMsg:
-		return m.onGitDone(msg)
-	case mergeSyncMsg:
-		m.onMergeSync(msg)
 	case licenseMsg:
 		m.onLicense(msg)
 	case cliInstalledMsg:

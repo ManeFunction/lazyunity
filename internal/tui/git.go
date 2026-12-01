@@ -58,23 +58,6 @@ type gitInfo struct {
 	bin        string // UnityYAMLMerge of the project's Editor, "" when none
 }
 
-type gitInfoMsg struct {
-	row  projectRow
-	info gitInfo
-	err  error
-}
-
-// gitDoneMsg is the end of a change the Git tools made; the popup opens
-// again on it.
-type gitDoneMsg struct {
-	row      projectRow
-	what, ok string
-	err      error
-}
-
-// mergeSyncMsg says which projects' smart merge now uses another Editor.
-type mergeSyncMsg struct{ moved []string }
-
 // git is the machine's git, or nil with a toast when there is none.
 func (m *Model) git() gitOps {
 	g, ok := m.host.Git()
@@ -112,16 +95,15 @@ func (m *Model) gitTools(r projectRow) tea.Cmd {
 	goos, dir := m.goos, m.editorDir(r.Version)
 	return func() tea.Msg {
 		info, err := readGitInfo(context.Background(), g, goos, r.Path, dir)
-		return gitInfoMsg{row: r, info: info, err: err}
+		return thenMsg{run: func(m *Model) tea.Cmd {
+			if err != nil {
+				m.showError("Reading the git repository of "+r.name(), err)
+				return nil
+			}
+			m.push(m.gitMenu(r, info))
+			return nil
+		}}
 	}
-}
-
-func (m *Model) onGitInfo(msg gitInfoMsg) {
-	if msg.err != nil {
-		m.showError("Reading the git repository of "+msg.row.name(), msg.err)
-		return
-	}
-	m.push(m.gitMenu(msg.row, msg.info))
 }
 
 const (
@@ -184,18 +166,20 @@ func (m *Model) gitMenu(r projectRow, info gitInfo) *menuPopup {
 
 // gitRun runs a change of the Git tools in the background.
 func (m *Model) gitRun(r projectRow, what, ok string, f func(ctx context.Context) error) tea.Cmd {
-	return func() tea.Msg {
-		return gitDoneMsg{row: r, what: what, ok: ok, err: f(context.Background())}
-	}
+	return func() tea.Msg { return gitDone(r, what, ok, f(context.Background())) }
 }
 
-func (m *Model) onGitDone(msg gitDoneMsg) tea.Cmd {
-	if msg.err != nil {
-		m.showError(msg.what, msg.err)
-		return nil
-	}
-	m.toastf(toastOK, "%s", msg.ok)
-	return m.gitTools(msg.row) // the popup again, up to date
+// gitDone is the end of a change the Git tools made: the error, or ok in a
+// toast and the popup again, up to date.
+func gitDone(r projectRow, what, ok string, err error) tea.Msg {
+	return thenMsg{run: func(m *Model) tea.Cmd {
+		if err != nil {
+			m.showError(what, err)
+			return nil
+		}
+		m.toastf(toastOK, "%s", ok)
+		return m.gitTools(r)
+	}}
 }
 
 func (m *Model) gitInit(r projectRow) tea.Cmd {
@@ -224,7 +208,7 @@ func (m *Model) gitWrite(r projectRow, name, path string, have bool, write func(
 				case !replace && have:
 					ok = fmt.Sprintf("Added %d lines to %s", n, displayPath(path))
 				}
-				return gitDoneMsg{row: r, what: "Writing " + name, ok: ok, err: err}
+				return gitDone(r, "Writing "+name, ok, err)
 			}
 		}
 	}
@@ -323,13 +307,12 @@ func (m *Model) syncMergeCmd(ps []unitycli.Project) tea.Cmd {
 				moved = append(moved, fmt.Sprintf("%s → Unity %s", w.r.name(), w.r.Version))
 			}
 		}
-		return mergeSyncMsg{moved: moved}
-	}
-}
-
-func (m *Model) onMergeSync(msg mergeSyncMsg) {
-	if len(msg.moved) > 0 {
-		m.toastf(toastInfo, "YAML merge tool follows %s", strings.Join(msg.moved, ", "))
+		return thenMsg{run: func(m *Model) tea.Cmd {
+			if len(moved) > 0 {
+				m.toastf(toastInfo, "YAML merge tool follows %s", strings.Join(moved, ", "))
+			}
+			return nil
+		}}
 	}
 }
 
