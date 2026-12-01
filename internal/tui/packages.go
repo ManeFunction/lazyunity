@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -619,6 +620,9 @@ func (m *Model) projectPackagesMenu(r projectRow, exe string, in installedPackag
 		}
 		in, err := readInstalled(r.Path)
 		if err != nil {
+			// the locked view would stay: close it and say why
+			m.popups = slices.DeleteFunc(m.popups, func(p popup) bool { return p == popup(menu) })
+			m.showError("Reading the packages of "+r.name(), err)
 			return
 		}
 		fresh := m.projectPackagesMenu(r, exe, in)

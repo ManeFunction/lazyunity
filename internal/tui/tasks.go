@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -352,7 +353,7 @@ func (m *Model) onTaskEnd(msg taskEndMsg) tea.Cmd {
 		m.showError(t.title, msg.err)
 		m.dropFollowUps(t)
 	}
-	for _, p := range m.popups {
+	for _, p := range slices.Clone(m.popups) { // a hook may replace or close its popup
 		if mp, ok := p.(*menuPopup); ok && mp.onTaskEnd != nil {
 			mp.onTaskEnd(m, t)
 		}

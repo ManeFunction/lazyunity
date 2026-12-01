@@ -691,3 +691,28 @@ func TestProjectPackagesWaitForOtherTasks(t *testing.T) {
 		t.Errorf("once the other task is done, apply adds: %v (toast %q)", recorder(m).added, m.toast.text)
 	}
 }
+
+// When the packages cannot be read once the change ends, the locked view
+// closes and the error shows.
+func TestProjectPackagesUnreadableAfterTheChange(t *testing.T) {
+	m := newTestModel(t)
+	r := selectProject(t, m, "Space Shooter")
+	writeManifest(t, r.Path, `"com.manefunction.tools-unity": "2.0.0"`)
+	m.openupm = openupmState{checked: true, path: "/usr/bin/openupm"}
+	m.nextTaskID++
+	tk := &task{id: m.nextTaskID, title: "packages", works: []string{workProject(r.Path)}, status: taskRunning, pct: -1,
+		pkgs: &pkgChange{add: []string{"com.cysharp.unitask"}}}
+	m.tasks = append(m.tasks, tk)
+	press(m, "P")
+	topMenu(t, m)
+	os.WriteFile(filepath.Join(r.Path, "Packages", "manifest.json"), []byte("{broken"), 0o644)
+	m.onTaskEnd(taskEndMsg{id: tk.id})
+	for _, p := range m.popups {
+		if _, ok := p.(*menuPopup); ok {
+			t.Fatalf("the locked popup stayed:\n%s", screenText(m))
+		}
+	}
+	if !strings.Contains(screenText(m), "Reading the packages of") {
+		t.Errorf("no error:\n%s", screenText(m))
+	}
+}
