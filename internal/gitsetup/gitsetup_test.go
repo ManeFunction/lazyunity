@@ -41,29 +41,65 @@ func TestFindTakesTheOldMacLocationToo(t *testing.T) {
 func TestApply(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "sub", ".gitignore")
-	if n, err := Apply(p, "# c\na\nb\n", false, nil); err != nil || n != 2 {
+	if n, err := Apply(p, "# c\na\nb\n", false, IgnoreStyle); err != nil || n != 2 {
 		t.Fatalf("new file: %d %v", n, err)
 	}
 	os.WriteFile(p, []byte("a\r\nmine\r\n"), 0o644)
-	if n, err := Apply(p, "a\nb\n", false, nil); err != nil || n != 1 {
+	if n, err := Apply(p, "a\nb\n", false, IgnoreStyle); err != nil || n != 1 {
 		t.Fatalf("merge: %d %v", n, err)
 	}
 	got, _ := os.ReadFile(p)
 	if want := "a\r\nmine\r\n\r\n# Added by lazyunity\r\nb\r\n"; string(got) != want {
 		t.Fatalf("merged %q, want %q", got, want)
 	}
-	if n, _ := Apply(p, "a\nb\n", false, nil); n != 0 {
+	if n, _ := Apply(p, "a\nb\n", false, IgnoreStyle); n != 0 {
 		t.Fatalf("again added %d", n)
 	}
-	Apply(p, "x\n", true, nil)
+	Apply(p, "x\n", true, IgnoreStyle)
 	if got, _ := os.ReadFile(p); string(got) != "x\n" {
 		t.Fatalf("replace: %q", got)
 	}
 	// .gitattributes: a pattern already set is left alone
 	a := filepath.Join(dir, ".gitattributes")
 	os.WriteFile(a, []byte("*.png filter=lfs\n"), 0o644)
-	if n, _ := Apply(a, "*.png binary\n*.wav binary\n", false, AttributePattern); n != 1 {
+	if n, _ := Apply(a, "*.png binary\n*.wav binary\n", false, AttributesStyle); n != 1 {
 		t.Fatalf("attributes added %d", n)
+	}
+}
+
+// Added attribute lines go before the file's own rules, after its leading
+// comments, so that its rules, coming later, still win.
+func TestAddMissingAttributesGoFirst(t *testing.T) {
+	old := "# mine\r\n\r\n*.png filter=lfs -text\r\n"
+	got, n := AddMissing(old, "* text=auto\n*.png binary\n", AttributesStyle)
+	want := "# mine\r\n\r\n# Added by lazyunity\r\n* text=auto\r\n\r\n*.png filter=lfs -text\r\n"
+	if n != 1 || got != want {
+		t.Fatalf("got %d %q, want %q", n, got, want)
+	}
+	if got, _ := AddMissing("*.dat binary", "* text=auto\n", AttributesStyle); got != "# Added by lazyunity\n* text=auto\n\n*.dat binary" {
+		t.Fatalf("no leading comments: %q", got)
+	}
+	if got, _ := AddMissing("# only comments\n", "* text=auto\n", AttributesStyle); got != "# only comments\n\n# Added by lazyunity\n* text=auto\n" {
+		t.Fatalf("only comments: %q", got)
+	}
+}
+
+// With real git: the user's binary, LFS and -text rules keep winning over
+// the template once its missing lines are added.
+func TestWriteAttributesKeepsTheUsersRules(t *testing.T) {
+	dir, _, run := repo(t)
+	mine := "*.png filter=lfs diff=lfs merge=lfs -text\n*.dat binary\nAssets/Raw/** -text\n"
+	os.WriteFile(AttributesPath(dir), []byte(mine), 0o644)
+	if _, err := WriteAttributes(dir, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"a.png", "b.dat", "Assets/Raw/c.asset", "Assets/Raw/d.prefab"} {
+		if got := run("check-attr", "text", "--", path); !strings.HasSuffix(got, ": text: unset") {
+			t.Errorf("%s: %s", path, got)
+		}
+	}
+	if got := run("check-attr", "text", "--", "e.cs"); !strings.HasSuffix(got, ": text: set") {
+		t.Errorf("the template still applies elsewhere: %s", got)
 	}
 }
 

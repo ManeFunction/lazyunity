@@ -70,11 +70,27 @@ func (g Git) Init(ctx context.Context, dir string) error {
 
 // ---- files ----------------------------------------------------------------------
 
+// Style is how Apply adds the lines a file lacks.
+type Style struct {
+	// Key says which lines count as the same (nil: equal text).
+	Key func(string) string
+	// Top puts the added lines before the file's own rules, after its
+	// leading comments, instead of at its end. In a .gitattributes the last
+	// line for a path wins, so this keeps the user's rules winning.
+	Top bool
+}
+
+// The styles of the two files.
+var (
+	IgnoreStyle     = Style{}
+	AttributesStyle = Style{Key: AttributePattern, Top: true}
+)
+
 // Apply writes content to path. With replace, or when path is not there, the
 // file becomes content. Otherwise the lines of content the file lacks are
-// added at its end; key says which lines count as the same (nil: equal
-// text). It returns how many lines it added, or wrote.
-func Apply(path, content string, replace bool, key func(string) string) (int, error) {
+// added to it, as AddMissing does. It returns how many lines it added, or
+// wrote.
+func Apply(path, content string, replace bool, s Style) (int, error) {
 	old, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) || (err == nil && replace) {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -88,11 +104,26 @@ func Apply(path, content string, replace bool, key func(string) string) (int, er
 	if err != nil {
 		return 0, err
 	}
+	text, n := AddMissing(string(old), content, s)
+	if n == 0 {
+		return 0, nil
+	}
+	return n, os.WriteFile(path, []byte(text), 0o644)
+}
+
+// AddMissing returns old with the rules of content it lacks added under a
+// "# Added by lazyunity" comment, in old's line endings, and how many it
+// added. An empty old becomes content.
+func AddMissing(old, content string, s Style) (string, int) {
+	if old == "" {
+		return content, len(rules(content))
+	}
+	key := s.Key
 	if key == nil {
 		key = strings.TrimSpace
 	}
 	have := map[string]bool{}
-	for _, l := range rules(string(old)) {
+	for _, l := range rules(old) {
 		have[key(l)] = true
 	}
 	var add []string
@@ -103,15 +134,32 @@ func Apply(path, content string, replace bool, key func(string) string) (int, er
 		}
 	}
 	if len(add) == 0 {
-		return 0, nil
+		return old, 0
 	}
-	nl := newline(old)
-	text := string(old)
-	if text != "" && !strings.HasSuffix(text, "\n") {
+	nl := newline([]byte(old))
+	block := "# Added by lazyunity" + nl + strings.Join(add, nl) + nl
+	if s.Top {
+		lines := strings.SplitAfter(old, "\n")
+		i := 0
+		for i < len(lines) {
+			if t := strings.TrimSpace(lines[i]); t != "" && !strings.HasPrefix(t, "#") {
+				break
+			}
+			i++
+		}
+		if i < len(lines) { // a rule follows: go before it
+			head := strings.Join(lines[:i], "")
+			if head != "" && strings.TrimSpace(lines[i-1]) != "" {
+				head += nl
+			}
+			return head + block + nl + strings.Join(lines[i:], ""), len(add)
+		}
+	}
+	text := old
+	if !strings.HasSuffix(text, "\n") {
 		text += nl
 	}
-	text += nl + "# Added by lazyunity" + nl + strings.Join(add, nl) + nl
-	return len(add), os.WriteFile(path, []byte(text), 0o644)
+	return text + nl + block, len(add)
 }
 
 // rules are the lines of a .gitignore or .gitattributes that are not blank
@@ -136,12 +184,13 @@ func newline(text []byte) string {
 
 // WriteGitignore writes Gitignore into the project folder, as Apply does.
 func WriteGitignore(project string, replace bool) (int, error) {
-	return Apply(GitignorePath(project), Gitignore, replace, nil)
+	return Apply(GitignorePath(project), Gitignore, replace, IgnoreStyle)
 }
 
 // WriteAttributes writes Gitattributes into the repository root, as Apply
-// does, leaving a pattern the file sets alone. The smart merge lines stay,
-// and stay last, where they win.
+// does, leaving a pattern the file sets alone. Added lines go before the
+// file's own rules, so that those still win; the smart merge lines stay, and
+// stay last, where they win.
 func WriteAttributes(repo string, replace bool) (int, error) {
 	path := AttributesPath(repo)
 	old, err := os.ReadFile(path)
@@ -157,7 +206,7 @@ func WriteAttributes(repo string, replace bool) (int, error) {
 			return 0, err
 		}
 	}
-	n, err := Apply(path, Gitattributes, replace, AttributePattern)
+	n, err := Apply(path, Gitattributes, replace, AttributesStyle)
 	if err != nil || !had {
 		return n, err
 	}

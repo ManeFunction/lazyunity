@@ -104,24 +104,27 @@ func (g *memGit) DisableMerge(_ context.Context, repo string) error {
 }
 
 func (g *memGit) WriteGitignore(project string, replace bool) (int, error) {
-	return g.write(gitsetup.GitignorePath(project), gitsetup.Gitignore, replace)
+	return g.write(gitsetup.GitignorePath(project), gitsetup.Gitignore, replace, gitsetup.IgnoreStyle)
 }
 
 func (g *memGit) WriteAttributes(repo string, replace bool) (int, error) {
-	return g.write(gitsetup.AttributesPath(repo), gitsetup.Gitattributes, replace)
+	return g.write(gitsetup.AttributesPath(repo), gitsetup.Gitattributes, replace, gitsetup.AttributesStyle)
 }
 
-func (g *memGit) write(path, content string, replace bool) (int, error) {
+// write adds the lines a file lacks, or replaces it, as gitsetup.Apply does.
+func (g *memGit) write(path, content string, replace bool, s gitsetup.Style) (int, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.err != nil {
 		return 0, g.err
 	}
-	if _, ok := g.files[path]; ok && !replace {
-		return 0, nil
+	old := g.files[path]
+	if replace {
+		old = ""
 	}
-	g.files[path] = content
-	return strings.Count(content, "\n"), nil
+	text, n := gitsetup.AddMissing(old, content, s)
+	g.files[path] = text
+	return n, nil
 }
 
 func (g *memGit) Exists(path string) bool {
@@ -332,7 +335,7 @@ func (m *Model) gitWrite(r projectRow, name, path string, have bool, write func(
 	}
 	m.push(&confirmPopup{
 		title: name + " is there", yes: "Add missing lines",
-		message: displayPath(path) + " exists. Add the lines it lacks at its end, or replace the whole file?",
+		message: displayPath(path) + " exists. Add only the lines it lacks, or replace the whole file?",
 		onYes:   run(false),
 		onNo:    func(m *Model) tea.Cmd { return m.gitTools(r) }, // back to the popup
 		extra:   []confirmKey{{key: "r", label: "Replace", run: run(true)}},

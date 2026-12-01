@@ -259,7 +259,7 @@ lazyunity can add [OpenUPM](https://openupm.com) packages to your projects throu
    - When the project moves to another Unity version, lazyunity points the merge driver and tool at the new Editor the next time it lists the projects.
    - Commit `.gitattributes`, so git sends Unity files to the driver for your teammates too. Git never runs commands from a repository, so each teammate enables the tool once in their clone.
 
-When a file is already there, items 1 and 2 ask whether to add only the lines it lacks (`enter`) or replace it (`r`).
+When a file is already there, items 1 and 2 ask whether to add only the lines it lacks (`enter`) or replace it (`r`). Lines added to a `.gitattributes` go before your own rules, after its leading comments, so that your rules still win; a pattern the file already sets is left alone.
 
 **New projects.** With git installed, `n` (new project) has a git step with four checkboxes: **Initialize a git repository** and the three items above, which stay locked while the first is unticked. If the new project's folder is already inside a repository, the first box starts unticked and the files go into that repository.
 
