@@ -27,6 +27,13 @@ func yamlMergeIn(t *testing.T, m *Model, version string) string {
 	return bin
 }
 
+// wizard is the new project wizard's state at the options step.
+func wizard(m *Model, name, parent, version string) newProject {
+	w := m.newWizard()
+	w.name, w.parent, w.version = name, parent, version
+	return w
+}
+
 func pressDrain(m *Model, k string) {
 	_, cmd := m.Update(keyMsg(k))
 	drain(m, cmd)
@@ -142,12 +149,12 @@ func TestNewProjectGitStep(t *testing.T) {
 	f := useFakeCLI(t, m)
 	g := withGit(m)
 	yamlMergeIn(t, m, "6000.6.8f1")
-	w := newProject{name: "G", parent: t.TempDir(), version: "6000.6.8f1"}
+	w := wizard(m, "G", t.TempDir(), "6000.6.8f1")
 	m.newProjectOptions(w, "3d")
 	if !strings.Contains(screenText(m), "New project (5/6)") {
 		t.Fatalf("step 5:\n%s", screenText(m))
 	}
-	press(m, "enter")
+	pressDrain(m, "enter")
 	out := screenText(m)
 	for _, want := range []string{"New project (6/6): git", "[✓] Initialize a git repository", "[✓] Add .gitignore",
 		"[✓] Add .gitattributes", "[ ] Enable YAML merge tool"} {
@@ -190,9 +197,9 @@ func TestNewProjectInARepository(t *testing.T) {
 	g := withGit(m)
 	parent := t.TempDir()
 	g.Init(t.Context(), parent)
-	w := newProject{name: "G", parent: parent, version: "6000.6.8f1"}
+	w := wizard(m, "G", parent, "6000.6.8f1")
 	m.newProjectOptions(w, "3d")
-	press(m, "enter")
+	pressDrain(m, "enter")
 	out := screenText(m)
 	if !strings.Contains(out, "[ ] Initialize a git repository") || !strings.Contains(out, "[✓] Add .gitignore") ||
 		!strings.Contains(out, "[ ] Enable YAML merge tool") { // no UnityYAMLMerge in that Editor
@@ -214,9 +221,9 @@ func TestNewProjectLeavesTheRepositorysAttributes(t *testing.T) {
 	parent := t.TempDir()
 	g.Init(t.Context(), parent)
 	g.files[gitsetup.AttributesPath(parent)] = "*.dat binary\n"
-	w := newProject{name: "G", parent: parent, version: "6000.6.8f1"}
+	w := wizard(m, "G", parent, "6000.6.8f1")
 	m.newProjectOptions(w, "3d")
-	press(m, "enter")
+	pressDrain(m, "enter")
 	if out := screenText(m); !strings.Contains(out, "[ ] Add .gitattributes") || !strings.Contains(out, "[✓] Add .gitignore") {
 		t.Fatalf("screen:\n%s", out)
 	}
@@ -228,3 +235,23 @@ func TestNewProjectLeavesTheRepositorysAttributes(t *testing.T) {
 }
 
 var _ tea.Msg = gitInfoMsg{}
+
+// The wizard numbers its steps from the tools installed when it started:
+// with git and the OpenUPM CLI, the packages step is the seventh.
+func TestNewProjectStepsWithGitAndOpenUPM(t *testing.T) {
+	m := newTestModel(t)
+	withGit(m)
+	m.openupm = openupmState{checked: true, path: "/usr/bin/openupm"}
+	w := wizard(m, "G", t.TempDir(), "6000.6.8f1")
+	for step, want := range map[string]string{stepName: "(1/7)", stepOptions: "(5/7)", stepGit: "(6/7)", stepPackages: "(7/7)"} {
+		if got := w.step(step); got != "New project "+want {
+			t.Errorf("%s: %q", step, got)
+		}
+	}
+	m.newProjectOptions(w, "3d")
+	pressDrain(m, "enter")
+	press(m, "enter")
+	if out := screenText(m); !strings.Contains(out, "New project (7/7): OpenUPM packages") {
+		t.Fatalf("the last step:\n%s", out)
+	}
+}

@@ -321,13 +321,13 @@ func TestPackagePageOpensGitHub(t *testing.T) {
 	}
 }
 
-// With the OpenUPM CLI, the wizard has a sixth step that adds the ticked
+// With the OpenUPM CLI, the wizard's last step adds the ticked
 // packages after creating the project.
 func TestNewProjectAddsPackages(t *testing.T) {
 	m := newTestModel(t)
 	f := useFakeCLI(t, m)
 	m.openupm = openupmState{checked: true, path: "/usr/bin/openupm"}
-	w := newProject{name: "G", parent: t.TempDir(), version: "6000.6.8f1"}
+	w := wizard(m, "G", t.TempDir(), "6000.6.8f1")
 	m.newProjectOptions(w, "3d")
 	if out := screenText(m); !strings.Contains(out, "New project (5/6)") || strings.Contains(out, "ManeTools") {
 		t.Fatalf("step 5 has no packages:\n%s", out)
@@ -351,7 +351,7 @@ func TestNewProjectAddsPackages(t *testing.T) {
 
 func TestNewProjectWithoutOpenUPMHasFiveSteps(t *testing.T) {
 	m := newTestModel(t)
-	m.newProjectOptions(newProject{name: "G", parent: t.TempDir(), version: "6000.6.8f1"}, "3d")
+	m.newProjectOptions(wizard(m, "G", t.TempDir(), "6000.6.8f1"), "3d")
 	if out := screenText(m); !strings.Contains(out, "New project (5/5)") || strings.Contains(out, "ManeTools") {
 		t.Errorf("screen:\n%s", out)
 	}

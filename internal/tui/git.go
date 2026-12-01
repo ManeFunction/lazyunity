@@ -34,11 +34,6 @@ var _ gitOps = gitsetup.Git{}
 
 // ---- the binary -----------------------------------------------------------------
 
-// yamlMerge is the UnityYAMLMerge of an installed Editor, or "".
-func (m *Model) yamlMerge(g gitOps, version string) string {
-	return g.FindYAMLMerge(m.goos, m.editorDir(version))
-}
-
 // editorDir is the version folder of an installed Editor, or "".
 func (m *Model) editorDir(version string) string {
 	ed := m.editorFor(version)
