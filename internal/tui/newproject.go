@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/ManeFunction/lazyunity/internal/config"
+	"github.com/ManeFunction/lazyunity/internal/gitsetup"
 	"github.com/ManeFunction/lazyunity/internal/unitycli"
 )
 
@@ -212,6 +213,12 @@ func (m *Model) newProjectGit(w newProject, opts unitycli.CreateOptions, g gitOp
 		{id: optIgnore, label: "Add .gitignore", checked: true, desc: gitDescIgnore},
 		{id: optAttributes, label: "Add .gitattributes", checked: true, desc: gitDescAttributes},
 		{id: optMerge, label: "Enable YAML merge tool", desc: gitDescMerge},
+	}
+	if root != "" && g.Exists(gitsetup.AttributesPath(root)) {
+		// the repository's own file: changing it is for the user to choose
+		items[2].checked = false
+		items[2].desc = displayPath(gitsetup.AttributesPath(root)) + " is there. Tick this to add the lines it lacks, " +
+			"before its own rules, so that those still win."
 	}
 	if bin == "" {
 		items[3].disabled = "UnityYAMLMerge is not in Unity " + w.version

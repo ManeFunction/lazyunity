@@ -205,4 +205,26 @@ func TestNewProjectInARepository(t *testing.T) {
 	}
 }
 
+// In a repository whose root has a .gitattributes, the wizard leaves that
+// file alone unless ticked.
+func TestNewProjectLeavesTheRepositorysAttributes(t *testing.T) {
+	m := newTestModel(t)
+	useFakeCLI(t, m)
+	g := withGit(m)
+	parent := t.TempDir()
+	g.Init(t.Context(), parent)
+	g.files[gitsetup.AttributesPath(parent)] = "*.dat binary\n"
+	w := newProject{name: "G", parent: parent, version: "6000.6.8f1"}
+	m.newProjectOptions(w, "3d")
+	press(m, "enter")
+	if out := screenText(m); !strings.Contains(out, "[ ] Add .gitattributes") || !strings.Contains(out, "[✓] Add .gitignore") {
+		t.Fatalf("screen:\n%s", out)
+	}
+	_, cmd := m.Update(keyMsg("enter"))
+	drain(m, cmd)
+	if got := g.files[gitsetup.AttributesPath(parent)]; got != "*.dat binary\n" {
+		t.Fatalf("the repository's .gitattributes changed: %q", got)
+	}
+}
+
 var _ tea.Msg = gitInfoMsg{}
