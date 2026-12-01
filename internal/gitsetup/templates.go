@@ -164,27 +164,12 @@ const Gitattributes = `# Line endings: the repository keeps LF. Windows checkout
 *.shadergraph     text
 *.shadersubgraph  text
 
-# Unity YAML: scenes, prefabs and assets
-*.unity               text
-*.prefab              text
-*.asset               text
-*.meta                text
-*.mat                 text
-*.anim                text
-*.controller          text
-*.overrideController  text
-*.mask                text
-*.mixer               text
-*.playable            text
-*.preset              text
-*.physicMaterial      text
-*.physicsMaterial2D   text
-*.lighting            text
-*.spriteatlas         text
-*.spriteatlasv2       text
-*.terrainlayer        text
-*.renderTexture       text
-*.signal              text
+# Unity YAML: scenes, prefabs, assets and the rest are left to * text=auto,
+# which converts their line endings only when their content is text. An
+# .asset can be binary even in Force Text mode (TerrainData, NavMesh), and in
+# Mixed or Force Binary mode any of them can; an explicit text would rewrite
+# those bytes. Meta files are always text.
+*.meta  text
 
 # Assets Unity always saves as binary
 LightingData.asset  binary

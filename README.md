@@ -252,6 +252,7 @@ lazyunity can add [OpenUPM](https://openupm.com) packages to your projects throu
 2. **Add .gitattributes** (`2`) writes a `.gitattributes` into the repository root:
    - `* text=auto`: the repository keeps LF line endings. Windows checkouts get CRLF, and git converts them back to LF on commit. `.sh` files always use LF; `.bat`, `.cmd` and `.ps1` always use CRLF.
    - Textures, audio, video, 3D models, fonts, archives, libraries and `LightingData.asset` are marked `binary`, so git never diffs or merges them.
+   - Scenes, prefabs, `.asset` and the other Unity YAML files are left to `* text=auto`, which converts line endings only for content that is text: an `.asset` can be binary even in Force Text mode (terrain data, NavMesh), and in Mixed or Force Binary mode any of them can.
 3. **Enable / Disable YAML merge tool** (`3`) sets up Unity's [smart merge](https://docs.unity.com/en-us/engine/current/manual/get-started/project-configuration/version-control/smart-merge) (`UnityYAMLMerge`), taken from the Editor the project uses:
    - **A merge driver**: git merge, rebase and pull merge scenes, prefabs and other Unity YAML files with it, without opening any window. When conflicts are left, or the Editor is gone, git writes its usual conflict markers and marks the file conflicted.
    - **A merge tool**: `git mergetool` (or `git mergetool -t unityyamlmerge` when you already have another merge tool) merges what it can and opens a fallback tool from Unity's `mergespecfile.txt` for the rest.

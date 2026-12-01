@@ -103,6 +103,20 @@ func TestWriteAttributesKeepsTheUsersRules(t *testing.T) {
 	}
 }
 
+// Unity YAML files are left to text=auto, which never converts binary
+// content: an .asset or a scene can be binary.
+func TestTemplateLeavesUnityFilesToTextAuto(t *testing.T) {
+	dir, _, run := repo(t)
+	if _, err := WriteAttributes(dir, false); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{"a.asset": "auto", "b.prefab": "auto", "c.unity": "auto", "d.meta": "set", "LightingData.asset": "unset"} {
+		if got := run("check-attr", "text", "--", path); !strings.HasSuffix(got, ": text: "+want) {
+			t.Errorf("%s: %s, want %s", path, got, want)
+		}
+	}
+}
+
 func TestMergeBlock(t *testing.T) {
 	dir := t.TempDir()
 	p := AttributesPath(dir)
