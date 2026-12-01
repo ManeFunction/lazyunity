@@ -158,15 +158,11 @@ type Projects struct {
 	DefaultLocation string `yaml:"defaultLocation"`
 }
 
-// OfficialOpenUPMRepo is where openupm-cli is developed.
-const OfficialOpenUPMRepo = "https://github.com/openupm/openupm-cli"
-
-// ForkOpenUPMRepo and ForkOpenUPMRef are the maintained fork of openupm-cli
-// that the config template suggests, commented out, until its pull request
-// (openupm/openupm-cli#430) is merged.
+// OfficialOpenUPMRepo and OfficialOpenUPMRef are where openupm-cli is
+// developed: the sample the config template offers, commented out.
 const (
-	ForkOpenUPMRepo = "https://github.com/ManeFunction/openupm-cli"
-	ForkOpenUPMRef  = "no-more-legacy"
+	OfficialOpenUPMRepo = "https://github.com/openupm/openupm-cli"
+	OfficialOpenUPMRef  = "master"
 )
 
 // OpenUPM is about the OpenUPM CLI, which the Tools tab installs.

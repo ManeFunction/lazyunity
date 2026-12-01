@@ -25,7 +25,7 @@ lazyunity is a thin, fast front end for the official [Unity CLI](https://docs.un
 │                                                             ││Editors folder           ~/Unity/Hub/Editor · enter to change                │
 │                                                             ││Config file              ~/.config/lazyunity/config.yml · enter to edit      │
 │                                                             ││ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ │
-│                                                             ││OpenUPM CLI              4.5.3 · from ManeFunction/openupm-cli@no-more-legacy│
+│                                                             ││OpenUPM CLI              ready · 5.0.6                                       │
 │                                                             ││ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ │
 │                                                             ││About                    lazyunity 0.1.0 · by Mane Function                  │
 │                                                             ││Donate                   support lazyunity on GitHub Sponsors · enter to open│
@@ -237,11 +237,9 @@ lazyunity can add [OpenUPM](https://openupm.com) packages to your projects throu
 
 ```yaml
 # openupm:                   # commented out: the Tools tab installs the official npm release
-#   repo: https://github.com/ManeFunction/openupm-cli   # set: clone, build and install from this git repo
-#   ref: no-more-legacy      # a branch or tag to build; empty: the default branch
+#   repo: https://github.com/openupm/openupm-cli   # set: clone, build and install from this git repo
+#   ref: master              # a branch or tag to build; empty: the default branch
 ```
-
-**OpenUPM CLI fork.** Until [openupm/openupm-cli#430](https://github.com/openupm/openupm-cli/pull/430) is merged, I recommend the fork in the block above. It drops deprecated dependencies, so npm no longer floods the install with deprecation warnings. It also cuts the `npm audit` findings from 19 vulnerable production packages (one critical) to 5, and fixes `openupm login` with a username and password, which sent the email as the password and logged in to registry.npmjs.org instead of the registry you asked for. It needs Node.js 20.17+ or 22.9+. Uncomment the block to use it; leave it commented out for the official npm release.
 
 ## Git
 
