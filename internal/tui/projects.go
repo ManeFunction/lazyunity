@@ -419,6 +419,10 @@ func (m *Model) sortMenu() {
 }
 
 func (m *Model) removeMenu(r projectRow) {
+	gone := ""
+	if r.Missing {
+		gone = "The folder is already gone from disk"
+	}
 	menu := newMenu("Remove "+r.name(), []menuItem{
 		{
 			label: "Remove from the list", desc: "The folder and its files stay on disk. You can add the project again later.",
@@ -433,7 +437,8 @@ func (m *Model) removeMenu(r projectRow) {
 		},
 		{
 			label: "Delete the folder from disk…", desc: "Deletes the project's folder and everything in it. This cannot be undone.",
-			run: func(m *Model) tea.Cmd { m.deleteProjectFlow(r); return nil },
+			disabled: gone,
+			run:      func(m *Model) tea.Cmd { m.deleteProjectFlow(r); return nil },
 		},
 	})
 	menu.wanted = 46

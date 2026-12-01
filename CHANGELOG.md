@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - With the OpenUPM CLI installed, the new project wizard ends with a step for the OpenUPM packages popup: the sixth, or the seventh after the git step. The ManeTools options moved there from the options step.
 - The Editor install confirmation lists the modules one per line, and the offer to move projects after an Editor update lists the projects the same way, instead of in one comma-separated sentence.
 - Pinned projects are marked with `♥` instead of `★`. The star now marks only the default Editor.
+- When a project's folder is gone, the remove menu (`d`) shows "Delete the folder from disk…" crossed out, since there is nothing left to delete.
 - Updating an Editor to the newest patch of its release line moved from `u` to `U` (`keybinding.editors.upgrade`).
 - `keybinding.projects.addPackage` (`ctrl+a`) is now `keybinding.projects.packages` (`P`), which opens the OpenUPM packages popup: a `config.yml` that rebinds the old name needs the new one.
 - The `openupm` block of the config template offers the official openupm-cli repository (`master`) as a sample, instead of recommending the ManeFunction fork: its fixes were merged upstream in [openupm/openupm-cli#430](https://github.com/openupm/openupm-cli/pull/430).

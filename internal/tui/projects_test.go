@@ -860,3 +860,18 @@ func TestNewProjectCreatesMissingParent(t *testing.T) {
 		t.Errorf("the wizard goes on:\n%s", screenText(m))
 	}
 }
+
+func TestRemoveMenuCannotDeleteAMissingFolder(t *testing.T) {
+	m := newTestModel(t)
+	for name, gone := range map[string]bool{"Ancient Thing": true, "Space Shooter": false} {
+		m.popups = nil
+		m.removeMenu(selectProject(t, m, name))
+		items := m.popups[len(m.popups)-1].(*menuPopup).list.Items()
+		if got := items[1].disabled != ""; got != gone {
+			t.Errorf("%s: delete disabled = %v, want %v", name, got, gone)
+		}
+		if items[0].disabled != "" {
+			t.Errorf("%s: removing from the list must stay possible", name)
+		}
+	}
+}
