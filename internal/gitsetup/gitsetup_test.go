@@ -193,6 +193,35 @@ func TestRootAndInit(t *testing.T) {
 	}
 }
 
+// The link lazyunity set up follows its project's Editor; another project's
+// link is left alone.
+func TestMergeFollowsTheProjectsEditor(t *testing.T) {
+	dir, g, _ := repo(t)
+	ctx := context.Background()
+	game := filepath.Join(dir, "Game")
+	os.MkdirAll(game, 0o755)
+	l := NewLink(dir, game, "6000.0.1f1", filepath.Join(dir, "a", "UnityYAMLMerge"))
+	if l.Project != "Game" || strings.Contains(l.Binary, `\`) {
+		t.Fatalf("link %+v", l)
+	}
+	if err := g.EnableMerge(ctx, dir, l); err != nil {
+		t.Fatal(err)
+	}
+	st, err := g.Merge(ctx, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Outdated(l) {
+		t.Errorf("the same link is outdated: %+v vs %+v", st.Link, l)
+	}
+	if moved := NewLink(dir, game, "6000.1.0f1", filepath.Join(dir, "b", "UnityYAMLMerge")); !st.Outdated(moved) {
+		t.Error("another Editor is not followed")
+	}
+	if other := NewLink(dir, dir, "6000.1.0f1", "x"); st.Outdated(other) {
+		t.Error("another project's link would move")
+	}
+}
+
 // Only "not a git repository" means none: git exits with 128 for other
 // failures too, and those are errors.
 func TestDubiousOwnershipIsAnError(t *testing.T) {

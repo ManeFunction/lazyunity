@@ -253,6 +253,13 @@ type Link struct {
 	Binary string
 }
 
+// NewLink is the link of the project at project, in the repository at repo,
+// to the UnityYAMLMerge at binary of its Editor, editor. It keeps the binary
+// in git's slashes, as the git config has it.
+func NewLink(repo, project, editor, binary string) Link {
+	return Link{Project: ProjectRel(repo, project), Editor: editor, Binary: filepath.ToSlash(binary)}
+}
+
 // MergeState is what a repository's git config says about smart merge.
 type MergeState struct {
 	// Enabled is true when the repository has a merge driver called
@@ -289,6 +296,17 @@ func (g Git) Merge(ctx context.Context, repo string) (MergeState, error) {
 	}
 	st.Ours = st.Ours && st.Enabled
 	return st, nil
+}
+
+// Outdated reports whether the smart merge should move to l: lazyunity set
+// it up for l's project, and that project now uses another Editor, or that
+// Editor's UnityYAMLMerge moved. Someone else's setup, or another project's,
+// is never moved.
+func (st MergeState) Outdated(l Link) bool {
+	if !st.Ours || st.Link.Project != l.Project {
+		return false
+	}
+	return st.Link.Editor != l.Editor || filepath.ToSlash(st.Link.Binary) != filepath.ToSlash(l.Binary)
 }
 
 // shellQuote quotes s for sh, which git runs drivers and tools with, on

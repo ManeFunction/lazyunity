@@ -3,7 +3,6 @@ package tui
 import (
 	"context"
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -267,7 +266,7 @@ func (m *Model) gitEnableMerge(r projectRow, info gitInfo) tea.Cmd {
 		m.toastf(toastWarn, "UnityYAMLMerge comes with the Editor: install Unity %s first", r.Version)
 		return nil
 	}
-	l := gitsetup.Link{Project: info.rel, Editor: r.Version, Binary: info.bin}
+	l := gitsetup.NewLink(info.root, r.Path, r.Version, info.bin)
 	return m.gitRun(r, "Setting up the YAML merge tool",
 		fmt.Sprintf("YAML merge tool on (%s). Commit .gitattributes.", r.Version),
 		func(ctx context.Context) error { return g.EnableMerge(ctx, info.root, l) })
@@ -294,37 +293,38 @@ func (m *Model) syncMergeCmd(ps []unitycli.Project) tea.Cmd {
 	}
 	type want struct {
 		r   projectRow
-		bin string
+		dir string // the version folder of its Editor
 	}
 	var todo []want
 	for _, p := range ps {
 		if m.missing[p.Path] {
 			continue
 		}
-		if bin := m.yamlMerge(g, p.Version); bin != "" {
-			todo = append(todo, want{projectRow{Project: p}, bin})
+		if dir := m.editorDir(p.Version); dir != "" {
+			todo = append(todo, want{projectRow{Project: p}, dir})
 		}
 	}
 	if len(todo) == 0 {
 		return nil
 	}
+	goos := m.goos
 	return func() tea.Msg {
 		ctx := context.Background()
 		var moved []string
 		for _, w := range todo {
+			bin := g.FindYAMLMerge(goos, w.dir)
+			if bin == "" {
+				continue
+			}
 			root, err := g.Root(ctx, w.r.Path)
 			if err != nil || root == "" {
 				continue
 			}
 			st, err := g.Merge(ctx, root)
-			rel := gitsetup.ProjectRel(root, w.r.Path)
-			if err != nil || !st.Ours || st.Link.Project != rel {
+			l := gitsetup.NewLink(root, w.r.Path, w.r.Version, bin)
+			if err != nil || !st.Outdated(l) {
 				continue
 			}
-			if st.Link.Editor == w.r.Version && st.Link.Binary == filepath.ToSlash(w.bin) {
-				continue
-			}
-			l := gitsetup.Link{Project: rel, Editor: w.r.Version, Binary: w.bin}
 			if g.EnableMerge(ctx, root, l) == nil {
 				moved = append(moved, fmt.Sprintf("%s → Unity %s", w.r.name(), w.r.Version))
 			}
@@ -374,7 +374,7 @@ func (n newGit) apply(ctx context.Context, g gitOps, dir, version string) error 
 		}
 	}
 	if n.merge && n.bin != "" {
-		l := gitsetup.Link{Project: gitsetup.ProjectRel(root, dir), Editor: version, Binary: n.bin}
+		l := gitsetup.NewLink(root, dir, version, n.bin)
 		if err := g.EnableMerge(ctx, root, l); err != nil {
 			return err
 		}
