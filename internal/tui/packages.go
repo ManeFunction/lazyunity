@@ -589,9 +589,21 @@ func (m *Model) pushProjectPackages(r projectRow, exe string, in installedPackag
 // to them is queued or runs, it shows that change and cannot be edited, and
 // once the change ends it shows the packages afresh.
 func (m *Model) projectPackagesMenu(r projectRow, exe string, in installedPackages) *menuPopup {
-	menu := m.packagesPicker("OpenUPM packages for "+r.name(), in, func(m *Model, add, remove []string) tea.Cmd {
+	var menu *menuPopup
+	menu = m.packagesPicker("OpenUPM packages for "+r.name(), in, func(m *Model, add, remove []string) tea.Cmd {
 		if len(add) == 0 && len(remove) == 0 {
 			return nil
+		}
+		if other := m.taskOn(workProject(r.Path)); other != nil {
+			if other.status != taskDone {
+				// the project takes one task at a time: keep the selection
+				m.toastf(toastInfo, "Wait for %q to finish, then apply", other.title)
+				m.push(menu)
+				return nil
+			}
+			// done, and what it did is what the popup was read from
+			m.removeTask(other)
+			m.relayout()
 		}
 		return m.changePackages(r, exe, add, remove)
 	})

@@ -663,3 +663,31 @@ func TestProjectPackagesWhileChanging(t *testing.T) {
 		t.Errorf("nothing is pending once the change ended:\n%s", out)
 	}
 }
+
+// Applied while another task holds the project, the popup stays open with
+// its ticks. A task that has just finished does not hold it.
+func TestProjectPackagesWaitForOtherTasks(t *testing.T) {
+	m := newTestModel(t)
+	r := selectProject(t, m, "Space Shooter")
+	writeManifest(t, r.Path, `"com.manefunction.tools-unity": "2.0.0"`)
+	m.openupm = openupmState{checked: true, path: "/usr/bin/openupm"}
+	m.nextTaskID++
+	tk := &task{id: m.nextTaskID, title: "open", works: []string{workProject(r.Path)}, status: taskRunning, pct: -1}
+	m.tasks = append(m.tasks, tk)
+	press(m, "P")
+	topMenu(t, m).list.SelectKey("com.cysharp.unitask")
+	press(m, "space", "enter")
+	_, cmd := m.Update(keyMsg("enter"))
+	drain(m, cmd)
+	p := topMenu(t, m)
+	if ticked(p) != pkgManeTools+",com.cysharp.unitask" || len(recorder(m).added) != 0 || !strings.Contains(m.toast.text, "Wait for") {
+		t.Fatalf("the popup stays, ticked: %s, added %v, toast %q", ticked(p), recorder(m).added, m.toast.text)
+	}
+	tk.status, tk.doneAt = taskDone, m.now()
+	press(m, "enter")
+	_, cmd = m.Update(keyMsg("enter"))
+	drain(m, cmd)
+	if len(recorder(m).added) != 1 {
+		t.Errorf("once the other task is done, apply adds: %v (toast %q)", recorder(m).added, m.toast.text)
+	}
+}
