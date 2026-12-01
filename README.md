@@ -25,7 +25,7 @@ lazyunity is a thin, fast front end for the official [Unity CLI](https://docs.un
 │                                                             ││Editors folder           ~/Unity/Hub/Editor · enter to change                │
 │                                                             ││Config file              ~/.config/lazyunity/config.yml · enter to edit      │
 │                                                             ││ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ │
-│                                                             ││OpenUPM CLI              ready · 5.0.6                                       │
+│                                                             ││OpenUPM CLI              ready · 5.0.8                                       │
 │                                                             ││ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ │
 │                                                             ││About                    lazyunity 0.1.0 · by Mane Function                  │
 │                                                             ││Donate                   support lazyunity on GitHub Sponsors · enter to open│
