@@ -39,6 +39,8 @@ type host interface {
 	AddPackages(ctx context.Context, exe, dir string, packages []string) error
 	// RemovePackages removes packages from the project in dir with the OpenUPM CLI.
 	RemovePackages(ctx context.Context, exe, dir string, packages []string) error
+	// ReadPackages reads the packages the project in dir has.
+	ReadPackages(dir string) (installedPackages, error)
 	// PackageRepo asks the OpenUPM registry for the web page of a package's
 	// source repository.
 	PackageRepo(ctx context.Context, id string) (string, error)
@@ -50,6 +52,8 @@ type host interface {
 
 // machine is the host lazyunity runs on.
 type machine struct{ env unitycli.Env }
+
+func (machine) ReadPackages(dir string) (installedPackages, error) { return readInstalled(dir) }
 
 func (h machine) OpenURL(url string) error { return launch.OpenURL(h.env.GOOS, url) }
 

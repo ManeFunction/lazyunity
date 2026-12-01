@@ -438,7 +438,7 @@ func (m *Model) projectPackages(r projectRow) tea.Cmd {
 		m.toastf(toastWarn, "Install the OpenUPM CLI first (Options, Tools)")
 		return nil
 	}
-	in, err := readInstalled(r.Path)
+	in, err := m.host.ReadPackages(r.Path)
 	if err != nil {
 		m.showError("Reading the packages of "+r.name(), err)
 		return nil
@@ -479,7 +479,7 @@ func (m *Model) projectPackagesMenu(r projectRow, exe string, in installedPackag
 		return p
 	}
 	p.changing(t, func(m *Model) {
-		in, err := readInstalled(r.Path)
+		in, err := m.host.ReadPackages(r.Path)
 		if err != nil {
 			// the locked view would stay: close it and say why
 			m.popups = slices.DeleteFunc(m.popups, func(x popup) bool { return x == popup(p) })

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -273,7 +274,7 @@ func (m *Model) useFake(f *Fake) {
 	case unitycli.ChannelStable, unitycli.ChannelBeta:
 		m.st.CLIChannel = f.CLI.Channel
 	}
-	m.host = demoHost{host: m.host, git: fakeGit(), openupm: f.OpenUPM, verified: m.cliVerified}
+	m.host = demoHost{host: m.host, git: fakeGit(), packages: &fakePackages{by: map[string]installedPackages{}}, openupm: f.OpenUPM, verified: m.cliVerified}
 	if src := m.cfg.OpenUPM; !src.FromRegistry() && f.OpenUPM.Version != "" {
 		// what an install from the configured repository would have recorded
 		m.st.OpenUPMBuild = &state.OpenUPMBuild{Repo: src.Repo, Ref: src.Ref,
@@ -325,6 +326,7 @@ func fakeModules(have []unity.Platform) []unitycli.Module {
 type demoHost struct {
 	host
 	git      *memGit // git in memory: the Git tools work, on nothing
+	packages *fakePackages
 	openupm  FakeOpenUPM
 	verified unitycli.Version // what Unity's CDN would say
 }
@@ -373,9 +375,56 @@ func fakeGit() *memGit {
 	return g
 }
 
-func (h demoHost) AddPackages(context.Context, string, string, []string) error { return nil }
+func (h demoHost) AddPackages(_ context.Context, _, dir string, packages []string) error {
+	h.packages.mu.Lock()
+	defer h.packages.mu.Unlock()
+	in := h.packages.of(dir)
+	for _, ref := range packages {
+		r := unity.ParsePackageRef(ref)
+		if r.Version == "" {
+			r.Version = "1.0.0"
+		}
+		in.direct[r.Name], in.openupm[r.Name] = r.Version, true
+	}
+	return nil
+}
 
-func (h demoHost) RemovePackages(context.Context, string, string, []string) error { return nil }
+func (h demoHost) RemovePackages(_ context.Context, _, dir string, packages []string) error {
+	h.packages.mu.Lock()
+	defer h.packages.mu.Unlock()
+	in := h.packages.of(dir)
+	for _, id := range packages {
+		delete(in.direct, id)
+		delete(in.openupm, id)
+	}
+	return nil
+}
+
+// ReadPackages answers from memory: the fake projects are on no disk.
+func (h demoHost) ReadPackages(dir string) (installedPackages, error) {
+	h.packages.mu.Lock()
+	defer h.packages.mu.Unlock()
+	in := h.packages.of(dir)
+	out := installedPackages{direct: maps.Clone(in.direct), openupm: maps.Clone(in.openupm)}
+	return out, nil
+}
+
+// fakePackages are the OpenUPM packages of the fake projects, by folder.
+type fakePackages struct {
+	mu sync.Mutex
+	by map[string]installedPackages
+}
+
+// of is the packages of the project in dir; every project starts with
+// ManeTools.
+func (f *fakePackages) of(dir string) installedPackages {
+	in, ok := f.by[dir]
+	if !ok {
+		in = installedPackages{direct: map[string]string{pkgManeTools: "2.0.0"}, openupm: map[string]bool{pkgManeTools: true}}
+		f.by[dir] = in
+	}
+	return in
+}
 
 // demoCLI is the Unity CLI of the fake mode. It answers from the file, and
 // what changes the list of projects or Editors changes only its own copy.

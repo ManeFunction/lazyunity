@@ -116,3 +116,15 @@ func TestFakeOpenUPMFromRepo(t *testing.T) {
 		}
 	}
 }
+
+// The fake mode keeps its projects' packages in memory: they are on no disk.
+func TestFakePackagesInMemory(t *testing.T) {
+	h := demoHost{packages: &fakePackages{by: map[string]installedPackages{}}}
+	ctx := context.Background()
+	h.AddPackages(ctx, "openupm", "/fake/Game", []string{"com.cysharp.unitask@2.5.0"})
+	h.RemovePackages(ctx, "openupm", "/fake/Game", []string{pkgManeTools})
+	in, err := h.ReadPackages("/fake/Game")
+	if err != nil || in.direct["com.cysharp.unitask"] != "2.5.0" || in.has(pkgManeTools) || !in.openupm["com.cysharp.unitask"] {
+		t.Fatalf("packages %+v, %v", in, err)
+	}
+}

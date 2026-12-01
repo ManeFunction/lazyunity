@@ -133,6 +133,8 @@ func (h *hostRecorder) AddPackages(_ context.Context, exe, dir string, packages 
 	return h.err
 }
 
+func (h *hostRecorder) ReadPackages(dir string) (installedPackages, error) { return readInstalled(dir) }
+
 func (h *hostRecorder) RemovePackages(_ context.Context, exe, dir string, packages []string) error {
 	h.removed = append(h.removed, packages)
 	return h.err
