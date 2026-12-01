@@ -301,6 +301,36 @@ func TestRemovedPackageInTheLockIsNotADependency(t *testing.T) {
 	}
 }
 
+// openupm add changes only the manifest too: a Mane package added since
+// Unity last opened the project is not in the lock file yet, yet ManeTools,
+// which it needs, still counts as a dependency, and the lock leftovers of a
+// removed package do not.
+func TestManePackageNotInTheLockKeepsManeToolsADependency(t *testing.T) {
+	m := newTestModel(t)
+	m.cfg.OpenUPM.ShowManePackages = true
+	in := installedPackages{
+		direct: map[string]string{pkgManeToolsUI: "2.0.0"},
+		lock: map[string]unity.LockedPackage{
+			pkgManeTools:                    {Version: "2.1.0", Depth: 1, Source: "registry", Dependencies: map[string]string{"com.manefunction.tools-dotnet": "2.0.0"}},
+			"com.manefunction.tools-dotnet": {Version: "2.0.0", Depth: 2, Source: "registry"},
+			"com.manefunction.unity-text":   {Version: "2.0.0", Source: "registry", Dependencies: map[string]string{pkgManeTools: "2.1.0"}},
+		},
+	}
+	for _, id := range []string{pkgManeTools, "com.manefunction.tools-dotnet"} {
+		if v, dep := in.dependency(id); !dep || v == "" {
+			t.Errorf("%s is a dependency: %q, %v", id, v, dep)
+		}
+	}
+	if _, dep := in.dependency("com.manefunction.unity-text"); dep {
+		t.Error("the removed unity-text counts as a dependency")
+	}
+	p := m.packagesPicker("P", in, func(*Model, []string, []string) tea.Cmd { return nil })
+	m.push(p)
+	if got := ticked(p); got != pkgManeTools+","+pkgManeToolsUI {
+		t.Errorf("ticked: %s", got)
+	}
+}
+
 func TestPackagePageOpensGitHub(t *testing.T) {
 	m := newTestModel(t)
 	m.cfg.OpenUPM.Packages = []string{"com.example.known", "com.example.unknown"}

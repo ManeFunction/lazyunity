@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -160,7 +161,9 @@ func (in installedPackages) dependency(id string) (string, bool) {
 }
 
 // needed reports whether a package of the manifest needs id, directly or
-// not, as the lock file says.
+// not, as the lock file says. The Mane packages also need what their
+// built-in deps name: openupm add changes the manifest alone too, so until
+// Unity opens the project the lock file may not have them yet.
 func (in installedPackages) needed(id string) bool {
 	seen := map[string]bool{}
 	var todo []string
@@ -171,7 +174,13 @@ func (in installedPackages) needed(id string) bool {
 	for len(todo) > 0 {
 		cur := todo[0]
 		todo = todo[1:]
-		for d := range in.lock[cur].Dependencies {
+		deps := slices.Collect(maps.Keys(in.lock[cur].Dependencies))
+		for _, b := range builtinPackages {
+			if b.id == cur {
+				deps = append(deps, b.deps...)
+			}
+		}
+		for _, d := range deps {
 			if d == id {
 				return true
 			}
