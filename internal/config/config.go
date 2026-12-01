@@ -8,12 +8,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/ManeFunction/lazyunity/internal/unity"
 )
 
 // Config is the contents of config.yml. Its shape follows lazygit's config
@@ -183,22 +184,6 @@ type OpenUPM struct {
 	ShowOftenUsed    bool `yaml:"showOftenUsed"`
 }
 
-var packageRef = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*(@[A-Za-z0-9][A-Za-z0-9.+_-]*)?$`)
-
-// ValidPackage reports whether s is a package name, optionally with
-// @version.
-func ValidPackage(s string) bool { return packageRef.MatchString(strings.TrimSpace(s)) }
-
-// ParsePackage splits a package entry into its name and pinned version, ""
-// when it has none. A version written as v2.3.4 is 2.3.4, as UPM wants it.
-func ParsePackage(s string) (name, version string) {
-	name, version, _ = strings.Cut(strings.TrimSpace(s), "@")
-	if len(version) > 1 && (version[0] == 'v' || version[0] == 'V') && version[1] >= '0' && version[1] <= '9' {
-		version = version[1:]
-	}
-	return name, version
-}
-
 // FromRegistry reports whether the OpenUPM CLI comes from the npm registry,
 // which it does unless a repository is set.
 func (o OpenUPM) FromRegistry() bool { return strings.TrimSpace(o.Repo) == "" }
@@ -324,7 +309,7 @@ func (c *Config) validate() error {
 		return fmt.Errorf("openupm.ref: a branch or tag needs openupm.repo, the repository to build it from")
 	}
 	for i, p := range c.OpenUPM.Packages {
-		if !packageRef.MatchString(strings.TrimSpace(p)) {
+		if !unity.ValidPackageRef(p) {
 			return fmt.Errorf("openupm.packages[%d]: %q is not a package name, optionally with @version", i, p)
 		}
 	}

@@ -278,14 +278,4 @@ func TestOpenUPMPackages(t *testing.T) {
 			t.Errorf("%q is accepted", bad)
 		}
 	}
-	for in, want := range map[string][2]string{
-		"com.example.a":        {"com.example.a", ""},
-		"com.example.b@v2.3.4": {"com.example.b", "2.3.4"},
-		"com.example.c@1.0.0":  {"com.example.c", "1.0.0"},
-		"com.example.d@vnext":  {"com.example.d", "vnext"},
-	} {
-		if n, v := ParsePackage(in); n != want[0] || v != want[1] {
-			t.Errorf("ParsePackage(%q) = %q, %q", in, n, v)
-		}
-	}
 }

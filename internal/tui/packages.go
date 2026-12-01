@@ -50,12 +50,7 @@ type upmPackage struct {
 }
 
 // ref is what openupm add is given: the name, with the pinned version.
-func (p upmPackage) ref() string {
-	if p.version == "" {
-		return p.id
-	}
-	return p.id + "@" + p.version
-}
+func (p upmPackage) ref() string { return unity.PackageRef{Name: p.id, Version: p.version}.String() }
 
 const (
 	pkgManeTools   = "com.manefunction.tools-unity"
@@ -90,7 +85,8 @@ func offeredPackages(o config.OpenUPM, in installedPackages) []upmPackage {
 		at[p.id] = i
 	}
 	for _, e := range extra {
-		id, ver := config.ParsePackage(e)
+		ref := unity.ParsePackageRef(e)
+		id, ver := ref.Name, ref.Version
 		if id == "" {
 			continue
 		}
@@ -339,11 +335,12 @@ func (p *packagesPopup) lookUp(m *Model, text string) tea.Cmd {
 		text = cut
 		e.in.Set(text) // the field shows what is looked up
 	}
-	if !config.ValidPackage(text) {
+	if !unity.ValidPackageRef(text) {
 		m.toastf(toastWarn, "%q is not a package name, optionally with @version", text)
 		return nil
 	}
-	id, ver := config.ParsePackage(text)
+	ref := unity.ParsePackageRef(text)
+	id, ver := ref.Name, ref.Version
 	if pkg, ok := p.sel.find(id); ok {
 		p.sel.pin(id, ver)
 		p.sel.tick(id)
@@ -515,15 +512,6 @@ func (m *Model) packagesTask(path string) *task {
 	return t
 }
 
-// refIDs are the package ids of refs such as "com.example.package@1.2.0".
-func refIDs(refs []string) []string {
-	out := make([]string, len(refs))
-	for i, ref := range refs {
-		out[i], _ = config.ParsePackage(ref)
-	}
-	return out
-}
-
 // changePackages removes, then adds, packages of a project, as a task.
 func (m *Model) changePackages(r projectRow, exe string, add, remove []string) tea.Cmd {
 	h := m.host
@@ -540,7 +528,7 @@ func (m *Model) changePackages(r projectRow, exe string, add, remove []string) t
 		label:    r.name() + ": " + what,
 		works:    []string{workProject(r.Path)},
 		removing: len(add) == 0,
-		pkgs:     &pkgChange{add: refIDs(add), remove: remove},
+		pkgs:     &pkgChange{add: unity.PackageNames(add), remove: remove},
 		msg:      "OpenUPM is changing the packages",
 		do: func(ctx context.Context) error {
 			if len(remove) > 0 {
