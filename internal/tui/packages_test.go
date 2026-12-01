@@ -15,7 +15,7 @@ import (
 )
 
 // ticked are the ids of the ticked items of a menu.
-func ticked(p *menuPopup) string {
+func ticked(p interface{ picked() []menuItem }) string {
 	var out []string
 	for _, it := range p.picked() {
 		out = append(out, it.id)
@@ -28,11 +28,14 @@ func topMenu(t *testing.T, m *Model) *menuPopup {
 	if len(m.popups) == 0 {
 		t.Fatalf("no popup:\n%s", screenText(m))
 	}
-	p, ok := m.popups[len(m.popups)-1].(*menuPopup)
-	if !ok {
-		t.Fatalf("the top popup is a %T:\n%s", m.popups[len(m.popups)-1], screenText(m))
+	switch p := m.popups[len(m.popups)-1].(type) {
+	case *menuPopup:
+		return p
+	case *packagesPopup:
+		return p.menuPopup
 	}
-	return p
+	t.Fatalf("the top popup is a %T:\n%s", m.popups[len(m.popups)-1], screenText(m))
+	return nil
 }
 
 // Ticking a ManeTools module ticks ManeTools; unticking ManeTools unticks
@@ -289,7 +292,7 @@ func TestRemovedPackageInTheLockIsNotADependency(t *testing.T) {
 	if got := ticked(p); got != pkgManeTools {
 		t.Errorf("ticked: %s", got)
 	}
-	if pending := p.pending(); pending != "" {
+	if pending := p.sel.pending(); pending != "" {
 		t.Errorf("nothing is pending: %q", pending)
 	}
 	press(m, "enter")
@@ -402,17 +405,17 @@ func TestPackagesAreGrouped(t *testing.T) {
 		t.Errorf("screen:\n%s", out)
 	}
 	var add, remove []string
-	p = m.packagesPicker("P", mustInstalled(t, r.Path), func(_ *Model, a, rm []string) tea.Cmd { add, remove = a, rm; return nil })
-	p.confirmApply = true
-	m.push(p)
-	p.list.SelectKey("jp.keijiro.klak")
+	pp := m.packagesPicker("P", mustInstalled(t, r.Path), func(_ *Model, a, rm []string) tea.Cmd { add, remove = a, rm; return nil })
+	pp.confirm = true
+	m.push(pp)
+	pp.list.SelectKey("jp.keijiro.klak")
 	press(m, "space", "enter")
 	c, ok := m.popups[len(m.popups)-1].(*confirmPopup)
 	if !ok || c.title != "Apply changes" || c.danger || !strings.Contains(c.message, "- removing jp.keijiro.klak") {
 		t.Fatalf("removing asks, as closing with changes does, in the usual colours:\n%s", screenText(m))
 	}
 	press(m, "esc") // back to the list
-	if _, ok := m.popups[len(m.popups)-1].(*menuPopup); !ok || len(remove) != 0 {
+	if _, ok := m.popups[len(m.popups)-1].(*packagesPopup); !ok || len(remove) != 0 {
 		t.Fatal("back returns to the list without applying")
 	}
 	press(m, "enter", "enter")
@@ -708,7 +711,7 @@ func TestProjectPackagesUnreadableAfterTheChange(t *testing.T) {
 	os.WriteFile(filepath.Join(r.Path, "Packages", "manifest.json"), []byte("{broken"), 0o644)
 	m.onTaskEnd(taskEndMsg{id: tk.id})
 	for _, p := range m.popups {
-		if _, ok := p.(*menuPopup); ok {
+		if _, ok := p.(*packagesPopup); ok {
 			t.Fatalf("the locked popup stayed:\n%s", screenText(m))
 		}
 	}

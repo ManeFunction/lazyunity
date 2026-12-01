@@ -3,7 +3,6 @@ package tui
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -117,46 +116,6 @@ func offeredPackages(o config.OpenUPM, in installedPackages) []upmPackage {
 	return out
 }
 
-// tickDeps keeps the ticks consistent with the dependencies: ticking a
-// package ticks what it needs, unticking one unticks what needs it.
-func tickDeps(pkgs []upmPackage) func(items []menuItem, id string, on bool) {
-	deps := map[string][]string{}
-	for _, p := range pkgs {
-		deps[p.id] = p.deps
-	}
-	return func(items []menuItem, id string, on bool) {
-		set := map[string]bool{id: true}
-		if on {
-			for todo := []string{id}; len(todo) > 0; {
-				cur := todo[0]
-				todo = todo[1:]
-				for _, d := range deps[cur] {
-					if !set[d] {
-						set[d] = true
-						todo = append(todo, d)
-					}
-				}
-			}
-		} else {
-			for grew := true; grew; {
-				grew = false
-				for p, ds := range deps {
-					for _, d := range ds {
-						if set[d] && !set[p] {
-							set[p], grew = true, true
-						}
-					}
-				}
-			}
-		}
-		for i := range items {
-			if set[items[i].id] {
-				items[i].checked = on
-			}
-		}
-	}
-}
-
 // installedPackages is what a project has: the packages of its manifest,
 // and every package Unity resolved, with those pulled in by others.
 type installedPackages struct {
@@ -235,276 +194,195 @@ func (in installedPackages) has(id string) bool {
 	return direct || dep
 }
 
-// lockDependencies locks the packages the project has only as dependencies
-// while a ticked package, or one of the manifest the popup does not offer,
-// still needs them: they stay ticked and cannot be unticked. Once nothing
-// that stays needs one, it unlocks, and left ticked, it is added to the
-// manifest so that it stays.
-func lockDependencies(pkgs []upmPackage, in installedPackages) func(items []menuItem) {
-	graph := map[string][]string{}
-	names := map[string]string{}
-	offered := map[string]bool{}
-	for _, p := range pkgs {
-		graph[p.id] = append(graph[p.id], p.deps...)
-		names[p.id] = p.name
-		offered[p.id] = true
-	}
-	for id, lp := range in.lock {
-		for d := range lp.Dependencies {
-			graph[id] = append(graph[id], d)
-		}
-	}
-	var fixed []string // what stays whatever is ticked
-	for id := range in.direct {
-		if !offered[id] {
-			fixed = append(fixed, id)
-		}
-	}
-	sort.Strings(fixed)
-	// needs reports whether root needs id, directly or not.
-	needs := func(root, id string) bool {
-		seen := map[string]bool{root: true}
-		for todo := []string{root}; len(todo) > 0; {
-			cur := todo[0]
-			todo = todo[1:]
-			for _, d := range graph[cur] {
-				if d == id {
-					return true
-				}
-				if !seen[d] {
-					seen[d] = true
-					todo = append(todo, d)
-				}
-			}
-		}
-		return false
-	}
-	return func(items []menuItem) {
-		roots := append([]string(nil), fixed...)
-		for _, it := range items {
-			if it.checked {
-				roots = append(roots, it.id)
-			}
-		}
-		for i := range items {
-			items[i].locked = ""
-			if _, dep := in.dependency(items[i].id); !dep {
-				continue
-			}
-			var by []string
-			for _, r := range roots {
-				if r != items[i].id && needs(r, items[i].id) {
-					if n := names[r]; n != "" {
-						by = append(by, n)
-					} else {
-						by = append(by, r)
-					}
-				}
-			}
-			if len(by) > 0 {
-				items[i].checked = true
-				items[i].locked = fmt.Sprintf("%s is needed by %s: untick those to change it", items[i].label, strings.Join(by, ", "))
-			}
-		}
-	}
-}
-
-// pkgItem is the row of a package.
-func pkgItem(p upmPackage, in installedPackages) menuItem {
-	right := p.id
-	if p.name == p.id {
-		right = ""
-	}
-	v, direct := in.direct[p.id]
-	depV, dep := in.dependency(p.id)
-	switch {
-	case direct:
-		right = strings.TrimSpace(right + " " + v)
-	case dep:
-		right = strings.TrimSpace(right + " " + depV + " (dependency)")
-	case p.version != "":
-		right = strings.TrimSpace(right + " @" + p.version)
-	}
-	it := menuItem{id: p.id, label: p.name, right: right, stock: stockMissing}
-	if in.has(p.id) {
-		it.checked, it.stock = true, stockHave
-	}
-	return it
-}
-
-// groupHeading is the id of a group's heading row.
-func groupHeading(g pkgGroup) string { return "group:" + groupTitles[g] }
-
-// pkgItems are the rows of the packages, under a heading per group that has
-// any.
-func pkgItems(pkgs []upmPackage, in installedPackages) []menuItem {
-	items := make([]menuItem, 0, len(pkgs)+len(groupTitles))
-	for i, p := range pkgs {
-		if i == 0 || pkgs[i-1].group != p.group {
-			items = append(items, menuItem{id: groupHeading(p.group), label: groupTitles[p.group], heading: true})
-		}
-		items = append(items, pkgItem(p, in))
-	}
-	return items
-}
-
 // packageLookupTimeout bounds asking the registry about a package typed in.
 const packageLookupTimeout = 15 * time.Second
 
-// packagesPicker is the popup. in is what the project already has; submit
-// gets what to add (with pinned versions) and what to remove.
-func (m *Model) packagesPicker(title string, in installedPackages, submit func(m *Model, add, remove []string) tea.Cmd) *menuPopup {
-	pkgs := offeredPackages(m.cfg.OpenUPM, in)
-	byID := map[string]upmPackage{}
-	for _, p := range pkgs {
-		byID[p.id] = p
-	}
-	items := pkgItems(pkgs, in)
-	lock := lockDependencies(pkgs, in)
-	lock(items)
-	menu := newMenu(title, items)
-	menu.multi = true
-	menu.wanted = 64
-	follow := tickDeps(pkgs)
-	menu.onToggle = func(items []menuItem, id string, on bool) {
-		follow(items, id, on)
-		lock(items)
-	}
-	menu.hints = []hintItem{{"Toggle", "<space>"}, {"GitHub", "o"}, {"Add", "<tab>"}, {"Apply", "<enter>"}, {"Cancel", "<esc>"}}
-	menu.itemKeys = map[string]func(m *Model, it menuItem) tea.Cmd{
-		"o": func(m *Model, it menuItem) tea.Cmd { return m.openPackagePage(byID[it.id]) },
-	}
-	// tick ticks a package of the list, with what it needs.
-	tick := func(id string) {
-		items := append([]menuItem(nil), menu.list.Items()...)
-		for i := range items {
-			if items[i].id == id && items[i].locked == "" {
-				items[i].checked = true
-			}
-		}
-		follow(items, id, true)
-		lock(items)
-		menu.list.SetItems(items)
-	}
-	// found adds a package the registry has to the end of the list, ticked.
-	found := func(p upmPackage) {
-		pkgs = append(pkgs, p)
-		byID[p.id] = p
-		lock, follow = lockDependencies(pkgs, in), tickDeps(pkgs)
-		items := append([]menuItem(nil), menu.list.Items()...)
-		if len(pkgs) == 1 || pkgs[len(pkgs)-2].group != groupProject {
-			items = append(items, menuItem{id: groupHeading(groupProject), label: groupTitles[groupProject], heading: true})
-		}
-		items = append(items, pkgItem(p, in))
-		menu.list.SetItems(items)
-		tick(p.id)
-	}
-	e := &menuEntry{
-		label: "Add: ", placeholder: "type a package name, such as com.example.package@1.2.0",
-		in:    newInput(""),
-		hints: []hintItem{{"Look up", "<enter>"}, {"Back to the list", "<tab>"}, {"Clear", "<esc>"}},
-	}
-	e.submit = func(m *Model, text string) tea.Cmd {
-		if cut := trimAddCommand(text); cut != text {
-			text = cut
-			e.in.Set(text) // the field shows what is looked up
-		}
-		if !config.ValidPackage(text) {
-			m.toastf(toastWarn, "%q is not a package name, optionally with @version", text)
-			return nil
-		}
-		id, ver := config.ParsePackage(text)
-		if p, ok := byID[id]; ok {
-			if ver != "" && !in.has(id) {
-				p.version = ver
-				byID[id] = p
-				for i := range pkgs {
-					if pkgs[i].id == id {
-						pkgs[i] = p
-					}
-				}
-				menu.list.SetItems(replaceItem(menu.list.Items(), pkgItem(p, in)))
-			}
-			tick(id)
-			e.in.Set("")
-			m.toastf(toastInfo, "%s is already in the list: ticked", p.name)
-			return nil
-		}
-		e.busy = "Looking up " + id + " in the OpenUPM registry…"
-		h := m.host
-		lookup := func() tea.Msg {
-			ctx, cancel := context.WithTimeout(context.Background(), packageLookupTimeout)
-			defer cancel()
-			info, err := h.LookupPackage(ctx, id)
-			return thenMsg{run: func(m *Model) tea.Cmd {
-				e.busy = ""
-				switch {
-				case errors.Is(err, openupm.ErrNoPackage):
-					m.toastf(toastWarn, "%s is not in the OpenUPM registry", id)
-					return nil
-				case err != nil:
-					m.toastf(toastError, "Could not look up %s: %v", id, err)
-					return nil
-				case ver != "" && !info.Versions[ver]:
-					m.toastf(toastWarn, "%s has no version %s (the newest is %s)", id, ver, info.Latest)
-					return nil
-				}
-				name := info.DisplayName
-				if name == "" {
-					name = id
-				}
-				found(upmPackage{id: id, name: name, version: ver, repo: info.Repo, group: groupProject})
-				e.in.Set("")
-				m.toastf(toastOK, "%s is in the list: it is added when you apply", name)
-				return nil
-			}}
-		}
-		return tea.Batch(m.startSpinner(), lookup)
-	}
-	menu.entry = e
-	// changes is what applying the ticks in picked adds and removes.
-	changes := func(picked []menuItem) (add, remove []string) {
-		ticked := map[string]menuItem{}
-		for _, it := range picked {
-			ticked[it.id] = it
-		}
-		for _, p := range pkgs {
-			it, on := ticked[p.id]
-			_, direct := in.direct[p.id]
-			depV, dep := in.dependency(p.id)
-			switch {
-			case on && dep && it.locked == "":
-				// nothing that stays needs it any more: keep it, at its version
-				ref := p.ref()
-				if p.version == "" && depV != "" && in.lock[p.id].Source == "registry" {
-					ref = p.id + "@" + depV
-				}
-				add = append(add, ref)
-			case on && !direct && !dep:
-				add = append(add, p.ref())
-			case !on && direct:
-				remove = append(remove, p.id)
-			}
-		}
-		return add, remove
-	}
-	menu.submit = func(m *Model, picked []menuItem) tea.Cmd {
-		add, remove := changes(picked)
-		return submit(m, add, remove)
-	}
-	menu.pending = func() string {
-		add, remove := changes(menu.picked())
-		lines := make([]string, 0, len(add)+len(remove))
-		for _, id := range add {
-			lines = append(lines, "- adding "+id)
-		}
-		for _, id := range remove {
-			lines = append(lines, "- removing "+id)
-		}
-		return strings.Join(lines, "\n")
-	}
+// packagesPopup is the OpenUPM packages popup: a multi menu showing a
+// pkgSelection, with a field under it to look up a package of the registry.
+// space ticks, o opens a package's page, enter applies and esc closes, asking
+// first when changes are pending.
+type packagesPopup struct {
+	*menuPopup
+	sel *pkgSelection
+	// apply gets what to add (with pinned versions) and what to remove.
+	apply func(m *Model, add, remove []string) tea.Cmd
+	// confirm asks before applying the changes.
+	confirm bool
+	// task, when set, is the change the popup shows, under way; ended runs
+	// once it ends.
+	task  *task
+	ended func(m *Model)
+}
 
-	return menu
+// packagesPicker is the popup. in is what the project already has.
+func (m *Model) packagesPicker(title string, in installedPackages, apply func(m *Model, add, remove []string) tea.Cmd) *packagesPopup {
+	p := &packagesPopup{sel: newPkgSelection(m.cfg.OpenUPM, in), apply: apply}
+	p.menuPopup = newMenu(title, p.sel.rows())
+	p.multi = true
+	p.wanted = 64
+	p.hints = []hintItem{{"Toggle", "<space>"}, {"GitHub", "o"}, {"Add", "<tab>"}, {"Apply", "<enter>"}, {"Cancel", "<esc>"}}
+	p.entry = &menuEntry{
+		label: "Add: ", placeholder: "type a package name, such as com.example.package@1.2.0",
+		in:     newInput(""),
+		hints:  []hintItem{{"Look up", "<enter>"}, {"Back to the list", "<tab>"}, {"Clear", "<esc>"}},
+		submit: p.lookUp,
+	}
+	return p
+}
+
+// changing makes the popup show the change of task t, under way, and run
+// ended once it ends. It cannot be edited meanwhile.
+func (p *packagesPopup) changing(t *task, ended func(m *Model)) {
+	p.task, p.ended = t, ended
+	p.sel.showChange(t.pkgs)
+	p.entry, p.confirm = nil, false
+	p.hints = []hintItem{{"GitHub", "o"}, {"Close", "<esc>"}}
+	p.refresh()
+}
+
+// refresh shows the selection as it is now.
+func (p *packagesPopup) refresh() { p.list.SetItems(p.sel.rows()) }
+
+func (p *packagesPopup) update(m *Model, msg tea.Msg) (func(*Model) tea.Cmd, bool) {
+	key, ok := msg.(tea.KeyPressMsg)
+	if !ok || (p.entry != nil && p.entry.busy != "") {
+		return p.menuPopup.update(m, msg)
+	}
+	k := key.String()
+	if p.entry != nil && p.entry.focused {
+		// keys type into the field; enter or esc in an empty one act on the
+		// popup, as they do in the list
+		if (k != "enter" && k != "esc") || strings.TrimSpace(p.entry.in.String()) != "" {
+			return p.menuPopup.update(m, msg)
+		}
+	}
+	switch k {
+	case "space":
+		if cur, ok := p.list.Selected(); ok && !cur.heading {
+			if why := p.sel.lockedWhy(cur.id); why != "" {
+				m.toastf(toastWarn, "%s", why)
+			} else {
+				p.sel.toggle(cur.id, !cur.checked)
+				p.refresh()
+			}
+		}
+		return nil, false
+	case "o":
+		if cur, ok := p.list.Selected(); ok && !cur.heading {
+			pkg, _ := p.sel.find(cur.id)
+			return func(m *Model) tea.Cmd { return m.openPackagePage(pkg) }, false
+		}
+		return nil, false
+	case "enter":
+		if p.task != nil || p.apply == nil {
+			return nil, true
+		}
+		if what := p.sel.pending(); p.confirm && what != "" {
+			return p.ask("Apply changes", what, false), false
+		}
+		return p.applyNow, true
+	case "esc", "q":
+		if what := p.sel.pending(); p.task == nil && what != "" {
+			return p.ask("Unapplied changes", what, true), false
+		}
+		return nil, true
+	}
+	return p.menuPopup.update(m, msg)
+}
+
+// applyNow applies the selection; the popup is closed by then.
+func (p *packagesPopup) applyNow(m *Model) tea.Cmd {
+	if p.apply == nil {
+		return nil
+	}
+	add, remove := p.sel.changes()
+	return p.apply(m, add, remove)
+}
+
+// ask asks whether to apply the pending changes, listed in what; back
+// returns to the popup, which stays open meanwhile. With discard, it offers
+// to close the popup without applying them too.
+func (p *packagesPopup) ask(title, what string, discard bool) func(*Model) tea.Cmd {
+	return func(m *Model) tea.Cmd {
+		c := &confirmPopup{
+			title: title, yes: "Apply", no: "Back",
+			message: what + "\n\nApply the changes?",
+			onYes: func(m *Model) tea.Cmd {
+				m.pop() // the popup
+				return p.applyNow(m)
+			},
+		}
+		if discard {
+			c.message = what + "\n\nApply the changes, or discard them?"
+			c.extra = []confirmKey{{key: "d", label: "Discard", run: func(m *Model) tea.Cmd {
+				m.pop() // the popup
+				return nil
+			}}}
+		}
+		m.push(c)
+		return nil
+	}
+}
+
+// taskEnded shows the packages afresh once the change the popup shows ends.
+func (p *packagesPopup) taskEnded(m *Model, t *task) {
+	if p.task != nil && t == p.task && p.ended != nil {
+		p.ended(m)
+	}
+}
+
+// lookUp is the field's enter: a package of the list is ticked, another is
+// looked up in the registry and, found, joins the list, ticked.
+func (p *packagesPopup) lookUp(m *Model, text string) tea.Cmd {
+	e := p.entry
+	if cut := trimAddCommand(text); cut != text {
+		text = cut
+		e.in.Set(text) // the field shows what is looked up
+	}
+	if !config.ValidPackage(text) {
+		m.toastf(toastWarn, "%q is not a package name, optionally with @version", text)
+		return nil
+	}
+	id, ver := config.ParsePackage(text)
+	if pkg, ok := p.sel.find(id); ok {
+		p.sel.pin(id, ver)
+		p.sel.tick(id)
+		p.refresh()
+		e.in.Set("")
+		m.toastf(toastInfo, "%s is already in the list: ticked", pkg.name)
+		return nil
+	}
+	e.busy = "Looking up " + id + " in the OpenUPM registry…"
+	h := m.host
+	lookup := func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), packageLookupTimeout)
+		defer cancel()
+		info, err := h.LookupPackage(ctx, id)
+		return thenMsg{run: func(m *Model) tea.Cmd {
+			e.busy = ""
+			switch {
+			case errors.Is(err, openupm.ErrNoPackage):
+				m.toastf(toastWarn, "%s is not in the OpenUPM registry", id)
+				return nil
+			case err != nil:
+				m.toastf(toastError, "Could not look up %s: %v", id, err)
+				return nil
+			case ver != "" && !info.Versions[ver]:
+				m.toastf(toastWarn, "%s has no version %s (the newest is %s)", id, ver, info.Latest)
+				return nil
+			}
+			name := info.DisplayName
+			if name == "" {
+				name = id
+			}
+			p.sel.add(upmPackage{id: id, name: name, version: ver, repo: info.Repo})
+			p.refresh()
+			e.in.Set("")
+			m.toastf(toastOK, "%s is in the list: it is added when you apply", name)
+			return nil
+		}}
+	}
+	return tea.Batch(m.startSpinner(), lookup)
 }
 
 // trimAddCommand turns a command copied from the OpenUPM site, such as
@@ -524,18 +402,6 @@ func trimAddCommand(text string) string {
 		}
 	}
 	return text
-}
-
-// replaceItem puts it in place of the item with its id, keeping the tick.
-func replaceItem(items []menuItem, it menuItem) []menuItem {
-	out := append([]menuItem(nil), items...)
-	for i := range out {
-		if out[i].id == it.id {
-			it.checked, it.locked = out[i].checked, out[i].locked
-			out[i] = it
-		}
-	}
-	return out
 }
 
 // openPackagePage opens a package's source repository in the browser. One
@@ -591,9 +457,9 @@ func (m *Model) pushProjectPackages(r projectRow, exe string, in installedPackag
 // projectPackagesMenu is the popup of a project's packages. While a change
 // to them is queued or runs, it shows that change and cannot be edited, and
 // once the change ends it shows the packages afresh.
-func (m *Model) projectPackagesMenu(r projectRow, exe string, in installedPackages) *menuPopup {
-	var menu *menuPopup
-	menu = m.packagesPicker("OpenUPM packages for "+r.name(), in, func(m *Model, add, remove []string) tea.Cmd {
+func (m *Model) projectPackagesMenu(r projectRow, exe string, in installedPackages) *packagesPopup {
+	var p *packagesPopup
+	p = m.packagesPicker("OpenUPM packages for "+r.name(), in, func(m *Model, add, remove []string) tea.Cmd {
 		if len(add) == 0 && len(remove) == 0 {
 			return nil
 		}
@@ -601,7 +467,7 @@ func (m *Model) projectPackagesMenu(r projectRow, exe string, in installedPackag
 			if other.status != taskDone {
 				// the project takes one task at a time: keep the selection
 				m.toastf(toastInfo, "Wait for %q to finish, then apply", other.title)
-				m.push(menu)
+				m.push(p)
 				return nil
 			}
 			// done, and what it did is what the popup was read from
@@ -610,34 +476,30 @@ func (m *Model) projectPackagesMenu(r projectRow, exe string, in installedPackag
 		}
 		return m.changePackages(r, exe, add, remove)
 	})
-	menu.confirmApply = true // the project changes at once: ask first
+	p.confirm = true // the project changes at once: ask first
 	t := m.packagesTask(r.Path)
 	if t == nil {
-		return menu
+		return p
 	}
-	showPackagesChange(menu, t.pkgs)
-	menu.onTaskEnd = func(m *Model, ended *task) {
-		if ended != t {
-			return
-		}
+	p.changing(t, func(m *Model) {
 		in, err := readInstalled(r.Path)
 		if err != nil {
 			// the locked view would stay: close it and say why
-			m.popups = slices.DeleteFunc(m.popups, func(p popup) bool { return p == popup(menu) })
+			m.popups = slices.DeleteFunc(m.popups, func(x popup) bool { return x == popup(p) })
 			m.showError("Reading the packages of "+r.name(), err)
 			return
 		}
 		fresh := m.projectPackagesMenu(r, exe, in)
-		if cur, ok := menu.list.Selected(); ok {
+		if cur, ok := p.list.Selected(); ok {
 			fresh.list.SelectKey(cur.id)
 		}
-		for i, p := range m.popups {
-			if p == menu {
+		for i, x := range m.popups {
+			if x == popup(p) {
 				m.popups[i] = fresh
 			}
 		}
-	}
-	return menu
+	})
+	return p
 }
 
 // pkgChange is what a task changing a project's packages adds and removes,
@@ -651,65 +513,6 @@ func (m *Model) packagesTask(path string) *task {
 		return nil
 	}
 	return t
-}
-
-// packagesBusy is why the packages popup cannot be edited while they change.
-const packagesBusy = "Wait for the change of the packages to finish"
-
-// showPackagesChange makes the popup show the change c, under way: what it
-// adds with the arrow, what it removes with the cross. Every row is locked,
-// as the project takes one change at a time.
-func showPackagesChange(menu *menuPopup, c *pkgChange) {
-	adding := map[string]bool{}
-	for _, id := range c.add {
-		adding[id] = true
-	}
-	removing := map[string]bool{}
-	for _, id := range c.remove {
-		removing[id] = true
-	}
-	items := append([]menuItem(nil), menu.list.Items()...)
-	have := map[string]bool{}
-	for _, it := range items {
-		have[it.id] = true
-	}
-	extra := map[string]bool{}
-	for _, id := range c.add {
-		if have[id] {
-			continue
-		}
-		if !have[groupHeading(groupProject)] {
-			items = append(items, menuItem{id: groupHeading(groupProject), label: groupTitles[groupProject], heading: true})
-			have[groupHeading(groupProject)] = true
-		}
-		items = append(items, menuItem{id: id, label: id})
-		have[id], extra[id] = true, true
-	}
-	for i := range items {
-		it := &items[i]
-		if it.heading {
-			continue
-		}
-		it.locked = packagesBusy
-		switch {
-		case adding[it.id]:
-			it.checked, it.stock = true, stockMissing
-		case removing[it.id]:
-			it.checked, it.stock = false, stockHave
-		}
-	}
-	menu.list.SetItems(items)
-	menu.onToggle, menu.entry, menu.pending, menu.confirmApply = nil, nil, nil, false
-	menu.submit = func(*Model, []menuItem) tea.Cmd { return nil }
-	menu.hints = []hintItem{{"GitHub", "o"}, {"Close", "<esc>"}}
-	if open := menu.itemKeys["o"]; open != nil {
-		menu.itemKeys["o"] = func(m *Model, it menuItem) tea.Cmd {
-			if extra[it.id] {
-				return m.openPackagePage(upmPackage{id: it.id, name: it.id})
-			}
-			return open(m, it)
-		}
-	}
 }
 
 // refIDs are the package ids of refs such as "com.example.package@1.2.0".

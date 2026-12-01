@@ -354,8 +354,8 @@ func (m *Model) onTaskEnd(msg taskEndMsg) tea.Cmd {
 		m.dropFollowUps(t)
 	}
 	for _, p := range slices.Clone(m.popups) { // a hook may replace or close its popup
-		if mp, ok := p.(*menuPopup); ok && mp.onTaskEnd != nil {
-			mp.onTaskEnd(m, t)
+		if h, ok := p.(interface{ taskEnded(*Model, *task) }); ok {
+			h.taskEnded(m, t)
 		}
 	}
 	if t.after != nil {

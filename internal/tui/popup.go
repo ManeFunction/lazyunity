@@ -81,57 +81,8 @@ type menuPopup struct {
 	// onToggle, in a multi menu, runs after an item is ticked (on) or
 	// unticked, and may tick or untick others in items.
 	onToggle func(items []menuItem, id string, on bool)
-	// itemKeys are more keys of a multi menu, which act on the selected item
-	// and leave the menu open.
-	itemKeys map[string]func(m *Model, it menuItem) tea.Cmd
 	// entry, when set, is a text field under the items of a multi menu.
 	entry *menuEntry
-	// pending, when set, describes the changes the menu would apply, "" when
-	// there are none. Closing the menu with changes pending asks whether to
-	// apply or discard them.
-	pending func() string
-	// confirmApply makes enter, with changes pending, ask before applying
-	// them.
-	confirmApply bool
-	// onTaskEnd, when set, runs when a task ends while the menu is open.
-	onTaskEnd func(m *Model, t *task)
-}
-
-// cancel closes the menu, or, with changes pending, asks what to do with them.
-func (p *menuPopup) cancel() (func(*Model) tea.Cmd, bool) {
-	if p.pending == nil {
-		return nil, true
-	}
-	what := p.pending()
-	if what == "" {
-		return nil, true
-	}
-	return p.askApply("Unapplied changes", what, true), false
-}
-
-// askApply asks whether to apply the pending changes, listed in what; back
-// returns to the menu, which stays open meanwhile. With discard, it offers to
-// close the menu without applying them too.
-func (p *menuPopup) askApply(title, what string, discard bool) func(*Model) tea.Cmd {
-	return func(m *Model) tea.Cmd {
-		c := &confirmPopup{
-			title: title, yes: "Apply", no: "Back",
-			message: what + "\n\nApply the changes?",
-			onYes: func(m *Model) tea.Cmd {
-				m.pop() // the menu
-				return p.submit(m, p.picked())
-			},
-		}
-		if discard {
-			c.message = what + "\n\nApply the changes, or discard them?"
-			c.extra = []confirmKey{{key: "d", label: "Discard", run: func(m *Model) tea.Cmd {
-				m.pop() // the menu
-				return nil
-			}}}
-		}
-		m.push(c)
-		return nil
-	}
 }
 
 // menuEntry is a text field at the bottom of a multi menu. Down on the last
@@ -179,7 +130,7 @@ func (p *menuPopup) updateEntry(m *Model, msg tea.Msg) (func(*Model) tea.Cmd, bo
 				e.in.Set("")
 				return nil, false
 			}
-			return p.cancel()
+			return nil, true
 		case "enter":
 			text := strings.TrimSpace(e.in.String())
 			if text == "" || e.submit == nil {
@@ -273,11 +224,6 @@ func (p *menuPopup) activate(m *Model) (func(*Model) tea.Cmd, bool) {
 		if p.submit == nil {
 			return nil, true
 		}
-		if p.confirmApply && p.pending != nil {
-			if what := p.pending(); what != "" {
-				return p.askApply("Apply changes", what, false), false
-			}
-		}
 		return func(m *Model) tea.Cmd { return p.submit(m, picked) }, true
 	}
 	it, ok := p.list.Selected()
@@ -331,7 +277,7 @@ func (p *menuPopup) update(m *Model, msg tea.Msg) (func(*Model) tea.Cmd, bool) {
 				p.list.SetFilter("")
 				return nil, false
 			}
-			return p.cancel()
+			return nil, true
 		case "enter":
 			return p.activate(m)
 		case "up", "ctrl+p":
@@ -367,7 +313,7 @@ func (p *menuPopup) update(m *Model, msg tea.Msg) (func(*Model) tea.Cmd, bool) {
 			p.list.Move(-1)
 			return nil, false
 		case "q":
-			return p.cancel()
+			return nil, true
 		case "space":
 			if p.multi {
 				if why := p.toggle(); why != "" {
@@ -375,12 +321,6 @@ func (p *menuPopup) update(m *Model, msg tea.Msg) (func(*Model) tea.Cmd, bool) {
 				}
 				return nil, false
 			}
-		}
-		if fn := p.itemKeys[key]; fn != nil {
-			if it, ok := p.list.Selected(); ok && !it.heading {
-				return func(m *Model) tea.Cmd { return fn(m, it) }, false
-			}
-			return nil, false
 		}
 		// an item's own shortcut
 		if !p.multi {
