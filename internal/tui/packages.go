@@ -188,13 +188,44 @@ func readInstalled(path string) (installedPackages, error) {
 }
 
 // dependency reports whether a package is there only because another one
-// needs it, and with which version.
+// needs it, and with which version. Only what a package of the manifest
+// still needs counts: openupm remove changes the manifest alone, so until
+// Unity opens the project again the lock file keeps what was removed, and
+// what only that needed.
 func (in installedPackages) dependency(id string) (string, bool) {
 	if _, ok := in.direct[id]; ok {
 		return "", false
 	}
 	lp, ok := in.lock[id]
-	return lp.Version, ok
+	if !ok || !in.needed(id) {
+		return "", false
+	}
+	return lp.Version, true
+}
+
+// needed reports whether a package of the manifest needs id, directly or
+// not, as the lock file says.
+func (in installedPackages) needed(id string) bool {
+	seen := map[string]bool{}
+	var todo []string
+	for d := range in.direct {
+		seen[d] = true
+		todo = append(todo, d)
+	}
+	for len(todo) > 0 {
+		cur := todo[0]
+		todo = todo[1:]
+		for d := range in.lock[cur].Dependencies {
+			if d == id {
+				return true
+			}
+			if !seen[d] {
+				seen[d] = true
+				todo = append(todo, d)
+			}
+		}
+	}
+	return false
 }
 
 func (in installedPackages) has(id string) bool {

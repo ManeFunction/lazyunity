@@ -265,6 +265,39 @@ func TestOtherPackagesKeepDependenciesLocked(t *testing.T) {
 	}
 }
 
+// openupm remove changes only the manifest: until Unity opens the project,
+// the lock file keeps the removed package and what only it needed. Those are
+// not dependencies: the popup leaves them unticked and adds nothing.
+func TestRemovedPackageInTheLockIsNotADependency(t *testing.T) {
+	m := newTestModel(t)
+	in := installedPackages{
+		direct: map[string]string{pkgManeTools: "2.0.0"},
+		lock: map[string]unity.LockedPackage{
+			pkgManeTools:          {Version: "2.0.0", Source: "registry"},
+			"com.cysharp.unitask": {Version: "2.5.0", Source: "registry", Dependencies: map[string]string{"com.example.only": "1.0.0"}},
+			"com.example.only":    {Version: "1.0.0", Depth: 1, Source: "registry"},
+		},
+	}
+	for _, id := range []string{"com.cysharp.unitask", "com.example.only"} {
+		if _, dep := in.dependency(id); dep {
+			t.Errorf("%s counts as a dependency", id)
+		}
+	}
+	var add, remove []string
+	p := m.packagesPicker("P", in, func(_ *Model, a, r []string) tea.Cmd { add, remove = a, r; return nil })
+	m.push(p)
+	if got := ticked(p); got != pkgManeTools {
+		t.Errorf("ticked: %s", got)
+	}
+	if pending := p.pending(); pending != "" {
+		t.Errorf("nothing is pending: %q", pending)
+	}
+	press(m, "enter")
+	if len(add) != 0 || len(remove) != 0 {
+		t.Errorf("add %v, remove %v", add, remove)
+	}
+}
+
 func TestPackagePageOpensGitHub(t *testing.T) {
 	m := newTestModel(t)
 	m.cfg.OpenUPM.Packages = []string{"com.example.known", "com.example.unknown"}
