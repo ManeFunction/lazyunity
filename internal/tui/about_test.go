@@ -270,6 +270,18 @@ func TestConfigTemplateOffersTheOfficialRepoCommentedOut(t *testing.T) {
 	}
 }
 
+// The popup's switches sit under openupm: uncommenting it and one of them
+// changes that one alone, still installing the CLI from npm.
+func TestConfigTemplatePopupSwitches(t *testing.T) {
+	dir := t.TempDir()
+	text := strings.NewReplacer("# openupm:", "openupm:", "#   showOftenUsed: true", "  showOftenUsed: false").Replace(configTemplate())
+	os.WriteFile(filepath.Join(dir, "config.yml"), []byte(text), 0o644)
+	cfg, err := config.Load(dir)
+	if err != nil || cfg.OpenUPM.ShowOftenUsed || !cfg.OpenUPM.ShowManePackages || !cfg.OpenUPM.FromRegistry() {
+		t.Errorf("uncommented: %+v %v", cfg.OpenUPM, err)
+	}
+}
+
 func TestReleaseNotesOpenInTheBrowser(t *testing.T) {
 	m := newTestModel(t)
 	opened := &recorder(m).urls
@@ -284,10 +296,11 @@ func TestReleaseNotesOpenInTheBrowser(t *testing.T) {
 func TestConfigTemplateListsEverySettingAtItsDefault(t *testing.T) {
 	// uncomment every setting line, leaving the explanations and the openupm
 	// block (which has no default to restore) commented
+	openupmBlock := []string{"openupm:", "  repo:", "  ref:", "  packages:", "  showManePackages:", "  showOftenUsed:"}
 	var out []string
 	setting := regexp.MustCompile(`^# ( *[a-z][A-Za-z]*:.*)$`)
 	for _, l := range strings.Split(configTemplate(), "\n") {
-		if m := setting.FindStringSubmatch(l); m != nil && !strings.HasPrefix(m[1], "openupm:") && !strings.HasPrefix(m[1], "  repo:") && !strings.HasPrefix(m[1], "  ref:") && !strings.HasPrefix(m[1], "  packages:") && !strings.HasPrefix(m[1], "  showManePackages:") && !strings.HasPrefix(m[1], "  showOftenUsed:") {
+		if m := setting.FindStringSubmatch(l); m != nil && !slices.ContainsFunc(openupmBlock, func(p string) bool { return strings.HasPrefix(m[1], p) }) {
 			l = m[1]
 		}
 		out = append(out, l)
