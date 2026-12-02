@@ -81,5 +81,5 @@ jobs:
       - name: winget uninstall
         shell: pwsh
         run: |
-          winget uninstall --id ManeFunction.lazyunity --disable-interactivity
+          winget uninstall --id ManeFunction.lazyunity --accept-source-agreements --disable-interactivity
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
