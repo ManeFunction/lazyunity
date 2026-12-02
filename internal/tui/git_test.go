@@ -16,13 +16,14 @@ func withGit(m *Model) *memGit {
 	return g
 }
 
-// yamlMergeIn puts a UnityYAMLMerge into an installed Editor and returns it.
+// yamlMergeIn puts a UnityYAMLMerge into an installed Editor and returns its path
+// with forward slashes, the form a gitsetup.Link keeps it in (it goes into git config).
 func yamlMergeIn(t *testing.T, m *Model, version string) string {
 	t.Helper()
 	bin := gitsetup.Candidates("linux", m.editorFor(version).Dir)[0]
 	os.MkdirAll(filepath.Dir(bin), 0o755)
 	os.WriteFile(bin, nil, 0o755)
-	return bin
+	return filepath.ToSlash(bin)
 }
 
 // wizard is the new project wizard's state at the options step.
