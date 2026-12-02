@@ -81,5 +81,6 @@ jobs:
       - name: winget uninstall
         shell: pwsh
         run: |
-          winget uninstall --id ManeFunction.lazyunity --accept-source-agreements --disable-interactivity
+          winget list --name lazyunity --accept-source-agreements --disable-interactivity
+          winget uninstall --manifest (Resolve-Path $env:MANIFEST_DIR).Path --accept-source-agreements --disable-interactivity
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
