@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser -Repository PSGallery
-          Repair-WinGetPackageManager -AllUsers -Latest -Force
+          Repair-WinGetPackageManager -Latest -Force # -AllUsers fails on the Server runner (0x80073CF1)
           winget --version
 
       - name: winget validate
