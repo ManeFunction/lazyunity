@@ -167,7 +167,7 @@ func (m *Model) licenseMenu() {
 		return
 	}
 	menu := newMenu("License", []menuItem{
-		{label: "Show the license status", desc: "The first time, Unity downloads its licensing client (about 110 MB).", run: func(m *Model) tea.Cmd {
+		{label: "Show the license status", desc: "The first time, Unity downloads its licensing client (about 10 MB to download, 25 MB on disk).", run: func(m *Model) tea.Cmd {
 			return m.withCLI(func(c unityCLI) tea.Cmd {
 				m.toastf(toastInfo, "Checking the license…")
 				return func() tea.Msg {
