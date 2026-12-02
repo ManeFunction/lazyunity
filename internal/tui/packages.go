@@ -66,7 +66,7 @@ var builtinPackages = []upmPackage{
 	{id: "com.cysharp.unitask", name: "UniTask", repo: "https://github.com/Cysharp/UniTask", group: groupPicks},
 	{id: "com.coffee.ui-particle", name: "Particle Effect For UGUI", repo: "https://github.com/mob-sakai/ParticleEffectForUGUI", group: groupPicks},
 	{id: "com.coffee.softmask-for-ugui", name: "SoftMask For UGUI", repo: "https://github.com/mob-sakai/SoftMaskForUGUI", group: groupPicks},
-	{id: "com.coffee.ui-effect", name: "UIEffect", repo: "https://github.com/mob-sakai/UIEffect", group: groupPicks},
+	{id: "com.coffee.ui-effect", name: "UI Effect", repo: "https://github.com/mob-sakai/UIEffect", group: groupPicks},
 }
 
 // offeredPackages are the built-in packages of the groups config.yml shows,
