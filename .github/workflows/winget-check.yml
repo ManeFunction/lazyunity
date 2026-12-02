@@ -50,13 +50,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - name: Make sure winget is there
+      - name: Update winget to the latest release
+        # The runner image's winget lags behind (v1.11 in Dec 2026) and warns on the
+        # 1.28 schema headers, which makes `winget validate` exit non-zero
         shell: pwsh
         run: |
-          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-            Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser -Repository PSGallery
-            Repair-WinGetPackageManager -AllUsers -Latest
-          }
+          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser -Repository PSGallery
+          Repair-WinGetPackageManager -AllUsers -Latest -Force
           winget --version
 
       - name: winget validate
