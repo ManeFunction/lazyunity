@@ -4,7 +4,7 @@ A lazygit-style terminal interface for Unity projects and Editors, born of an ur
 It replaces the Hub: you don't need to install the Hub at all.
 
 ```
-brew install manefunction/lazyunity
+brew install manefunction/tap/lazyunity
 ```
 ```
 scoop bucket add manefunction https://github.com/ManeFunction/scoop-bucket && scoop install manefunction/lazyunity
