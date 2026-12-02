@@ -3,6 +3,17 @@
 A lazygit-style terminal interface for Unity projects and Editors, born of an urge to get rid of the slow, bloated, half-a-gig official Unity Hub.
 It replaces the Hub: you don't need to install the Hub at all.
 
+```
+brew install manefunction/lazyunity
+```
+```
+scoop bucket add manefunction https://github.com/ManeFunction/scoop-bucket && scoop install manefunction/lazyunity
+```
+```
+winget install ManeFunction.lazyunity
+```
+
+
 lazyunity is a thin, fast front end for the official [Unity CLI](https://docs.unity.com/en-us/unity-cli). Every change goes through the CLI, so lazyunity shares the Hub's project list and install location. Editors you open from it start **signed in**, without the Hub running.
 
 ![](https://raw.githubusercontent.com/wiki/ManeFunction/lazyunity/main-ui.png)
@@ -51,15 +62,14 @@ If something breaks after a Unity CLI update, run `lazyunity --safe` to start in
 Install **lazyunity** with `brew`, `scoop` or `winget` if you can: they also keep it up to date.
 
 1) **brew (Recommended for Mac and Linux users)**
-    - Run `brew tap manefunction/tap` in your terminal to add my tap (app source), if you haven't already.
+    - Run `brew tap manefunction/tap && brew trust manefunction/tap` in your terminal to add my tap (app source), if you haven't already.
     - Run `brew install lazyunity` to install the app.
     - Verify the installation with `lazyunity --version`.
     - That's it: run `lazyunity` from any folder.
 2) **Scoop (Recommended for Windows users)**
     - If you don't have Scoop yet, install it as [scoop.sh](https://scoop.sh) shows: one line in PowerShell.
-    - Run `scoop bucket add manefunction https://github.com/ManeFunction/scoop-bucket` in PowerShell to add my
-      bucket (app source), if you haven't already.
-    - Run `scoop install lazyunity` to install the app.
+    - Run `scoop bucket add manefunction https://github.com/ManeFunction/scoop-bucket` in PowerShell to add my bucket (app source), if you haven't already.
+    - Run `scoop install manefunction/lazyunity` to install the app.
     - Verify the installation with `lazyunity --version`.
     - That's it: run `lazyunity` from any folder.
 3) **WinGet (built into Windows 10 and 11)**
