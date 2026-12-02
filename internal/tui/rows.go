@@ -122,7 +122,7 @@ func (m *Model) drawProject(r projectRow, w int, base lipgloss.Style, cols proje
 	const minName = 10
 	showPlatform, showOpened := true, true
 	need := func() int {
-		n := 2 + cols.version + 1
+		n := 2 + cols.version + 1 + 1 // +1: a space at the end of the row
 		if showOpened {
 			n += cols.opened + 1
 		}
