@@ -1,0 +1,86 @@
+# Checks the WinGet manifests GoReleaser pushed to ManeFunction/winget-pkgs, so the three
+# boxes of the microsoft/winget-pkgs pull request template can be ticked truthfully:
+# the 1.28 schema (Linux), `winget validate` and `winget install --manifest` (Windows).
+# Run it by hand after a release: Actions -> WinGet check -> Run workflow.
+name: WinGet check
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to check, e.g. 0.1.0 (empty: the version in cmd/lazyunity/main.go)"
+        required: false
+  pull_request:
+    paths:
+      - .github/workflows/winget-check.yml
+      - .github/scripts/winget_schema.py
+      - .github/scripts/winget_fetch.sh
+
+permissions:
+  contents: read
+
+env:
+  INPUT_VERSION: ${{ inputs.version }}
+  MANIFEST_DIR: winget-manifest # relative to the workspace: Git Bash and pwsh both read it
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the manifests
+        run: bash .github/scripts/winget_fetch.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Validate against the declared schema
+        run: |
+          python3 -m pip install --quiet jsonschema==4.26.0 PyYAML==6.0.4
+          python3 .github/scripts/winget_schema.py "$MANIFEST_DIR"
+
+  winget:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the manifests
+        shell: bash
+        run: bash .github/scripts/winget_fetch.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Update winget to the latest release
+        # The runner image's winget lags behind (v1.11 in Dec 2026) and warns on the
+        # 1.28 schema headers, which makes `winget validate` exit non-zero
+        shell: pwsh
+        run: |
+          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser -Repository PSGallery
+          Repair-WinGetPackageManager -Latest -Force # -AllUsers fails on the Server runner (0x80073CF1)
+          winget --version
+
+      - name: winget validate
+        shell: pwsh
+        run: winget validate --manifest (Resolve-Path $env:MANIFEST_DIR).Path
+
+      - name: winget install --manifest
+        shell: pwsh
+        run: |
+          winget settings --enable LocalManifestFiles
+          winget install --manifest (Resolve-Path $env:MANIFEST_DIR).Path --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run the installed lazyunity
+        shell: pwsh
+        run: |
+          # winget puts the portable alias here; this step's PATH predates the install
+          $env:PATH = "$env:LOCALAPPDATA\Microsoft\WinGet\Links;$env:PATH"
+          lazyunity --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: winget uninstall
+        shell: pwsh
+        run: |
+          winget list --name lazyunity --accept-source-agreements --disable-interactivity
+          winget uninstall --manifest (Resolve-Path $env:MANIFEST_DIR).Path --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
