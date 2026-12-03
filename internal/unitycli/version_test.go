@@ -107,16 +107,16 @@ func TestVerifiedRange(t *testing.T) {
 			t.Errorf("%s: verified %v beyond %v, want %v %v", c.v, v.Verified(), v.BeyondVerified(), c.verified, c.beyond)
 		}
 	}
-	if got := VerifiedRange(); got != "1.0.*" {
-		t.Errorf("range %q", got)
+	if got, from := VerifiedRange(), VerifiedFrom(); got != "1.0" || from != "1.0" {
+		t.Errorf("range %q from %q", got, from)
 	}
 	MaxLine = Line{Major: 1, Minor: 2}
-	if got := VerifiedRange(); got != "1.0.* – 1.2.*" {
-		t.Errorf("range %q", got)
+	if got, from := VerifiedRange(), VerifiedFrom(); got != "1.0 – 1.2" || from != "1.0" {
+		t.Errorf("range %q from %q", got, from)
 	}
 	MinVersion = Version{Major: 1, Minor: 0, Patch: 3}
-	if got := VerifiedRange(); got != "1.0.3 – 1.2.*" {
-		t.Errorf("range %q", got)
+	if got, from := VerifiedRange(), VerifiedFrom(); got != "1.0.3 – 1.2" || from != "1.0.3" {
+		t.Errorf("range %q from %q", got, from)
 	}
 	if st := (Status{State: Ready, Version: Version{Major: 1, Minor: 3}}); !st.Unverified() {
 		t.Error("a ready CLI beyond the range is unverified")

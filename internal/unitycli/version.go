@@ -46,7 +46,7 @@ func (l Line) Compare(o Line) int {
 	}
 }
 
-func (l Line) String() string { return fmt.Sprintf("%d.%d.*", l.Major, l.Minor) }
+func (l Line) String() string { return fmt.Sprintf("%d.%d", l.Major, l.Minor) }
 
 func cmpInt(a, b int) int {
 	switch {
@@ -66,14 +66,22 @@ func (v Version) Verified() bool {
 // BeyondVerified reports whether v is newer than the verified range.
 func (v Version) BeyondVerified() bool { return v.Line().Compare(MaxLine) > 0 }
 
-// VerifiedRange names the verified range, such as "1.0.*" or "1.0.2 – 1.1.*".
-func VerifiedRange() string {
-	from := MinVersion.String()
+// VerifiedFrom names the oldest verified version: its line, such as "1.0",
+// when the range starts at the line's first release, or else the exact
+// version, such as "1.0.2".
+func VerifiedFrom() string {
 	if MinVersion.Patch == 0 && MinVersion.Pre == "" {
-		if MinVersion.Line() == MaxLine {
-			return MaxLine.String()
-		}
-		from = MinVersion.Line().String()
+		return MinVersion.Line().String()
+	}
+	return MinVersion.String()
+}
+
+// VerifiedRange names the verified range: "1.0" for a single line, or a
+// range such as "1.0 – 1.2" or "1.0.2 – 1.1".
+func VerifiedRange() string {
+	from := VerifiedFrom()
+	if from == MaxLine.String() {
+		return from
 	}
 	return from + " – " + MaxLine.String()
 }

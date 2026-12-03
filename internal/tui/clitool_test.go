@@ -8,7 +8,7 @@ import (
 	"github.com/ManeFunction/lazyunity/internal/unitycli"
 )
 
-// These tests assume lazyunity is verified with 1.0.*.
+// These tests assume lazyunity is verified with 1.0.
 func verifiedWith10(t *testing.T) {
 	t.Helper()
 	min, max := unitycli.MinVersion, unitycli.MaxLine
@@ -84,7 +84,7 @@ func TestCLIRowFollowsTheVerifiedRange(t *testing.T) {
 	// a CLI beyond the range: yellow, with a way back
 	m.cli, m.popups, m.tasks = f, nil, nil
 	m.cliStatus = unitycli.Status{State: unitycli.Ready, Path: "unity", Version: ver(t, "1.1.0")}
-	m.cliUpdate = unitycli.UpdateInfo{Current: ", lazyunity is checked with 1.0.*1.1.0", Latest: "1.1.0"}
+	m.cliUpdate = unitycli.UpdateInfo{Current: ", lazyunity is checked with 1.01.1.0", Latest: "1.1.0"}
 	m.toast = toast{}
 	if row := cliRowOf(m); !strings.HasPrefix(row.status, "1.1.0 · not verified") || row.tone != toneWarn {
 		t.Errorf("an unverified CLI is yellow: %+v", row)

@@ -6,8 +6,8 @@ If a Unity CLI update changes anything listed here, lazyunity may break. Check t
 | | Version |
 |---|---|
 | lazyunity | **0.1.0**, plus the unreleased changes in `CHANGELOG.md` |
-| Unity CLI it was checked against | **1.0.0** and **1.0.1** |
-| Verified range | **1.0.*** (`MinVersion` 1.0.0 to `MaxLine` 1.0, in `internal/unitycli/version.go`) |
+| Unity CLI it was checked against | **1.0** |
+| Verified range | **1.0** (`MinVersion` 1.0.0 to `MaxLine` 1.0, in `internal/unitycli/version.go`) |
 
 All calls live in `internal/unitycli`. No other package runs `unity`.
 
@@ -176,7 +176,7 @@ lazyunity calls no CLI command here. It runs Unity's official installer:
 
 The CLI is looked for in `~/.unity/bin/unity[.exe]`, then on `PATH` (`locate.go`).
 
-## Known quirks in CLI 1.0.0
+## Known quirks in CLI 1.0
 
 These are things lazyunity works around. A CLI update may fix them, and then lazyunity's workaround may break.
 

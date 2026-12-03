@@ -109,7 +109,7 @@ func versions(m map[string]string) VersionFunc {
 }
 
 func TestProbe(t *testing.T) {
-	pinVerified(t, Version{Major: 1}, Line{Major: 1, Minor: 0}) // the versions below are around 1.0.*
+	pinVerified(t, Version{Major: 1}, Line{Major: 1, Minor: 0}) // the versions below are around 1.0
 	const def = "/home/u/.local/bin/unity"
 	ctx := context.Background()
 

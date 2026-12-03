@@ -97,7 +97,7 @@ func TestStrayEditorsAreRegisteredOnceAndQuietly(t *testing.T) {
 }
 
 func TestToolsTabRows(t *testing.T) {
-	verifiedWith10(t) // the versions below are inside and around 1.0.*
+	verifiedWith10(t) // the versions below are inside and around 1.0
 	m := newTestModel(t)
 	press(m, "3")
 	out := screenText(m)
@@ -128,9 +128,20 @@ func TestToolsTabRows(t *testing.T) {
 	}
 	m.cliStatus = unitycli.Status{State: unitycli.Outdated, Version: unitycli.Version{Minor: 9, Patch: 5}}
 	m.refreshTools()
-	if row := m.toolsTab.Items()[0]; row.status != "update required: 0.9.5 is older than 1.0.* · enter to update" || row.tone != toneBad {
+	if row := m.toolsTab.Items()[0]; row.status != "update required: 0.9.5 is older than 1.0 · enter to update" || row.tone != toneBad {
 		t.Errorf("an old CLI must be updated, in red: %+v", row)
 	}
+	unitycli.MaxLine = unitycli.Line{Major: 1, Minor: 2} // a range of lines names only its lower end
+	m.refreshTools()
+	if row := m.toolsTab.Items()[0]; row.status != "update required: 0.9.5 is older than 1.0 · enter to update" {
+		t.Errorf("an old CLI with a range of verified lines: %+v", row)
+	}
+	unitycli.MinVersion = unitycli.Version{Major: 1, Patch: 3}
+	m.refreshTools()
+	if row := m.toolsTab.Items()[0]; row.status != "update required: 0.9.5 is older than 1.0.3 · enter to update" {
+		t.Errorf("an old CLI with a range from a patch: %+v", row)
+	}
+	unitycli.MinVersion, unitycli.MaxLine = unitycli.Version{Major: 1}, unitycli.Line{Major: 1, Minor: 0}
 	m.cliStatus = unitycli.Status{State: unitycli.Outdated, Path: "/x/unity"}
 	m.refreshTools()
 	if row := m.toolsTab.Items()[0]; row.status != "not working · press enter to reinstall" || row.tone != toneBad {

@@ -88,7 +88,7 @@ func (m *Model) unverifiedUpdate() (unitycli.Version, bool) {
 func (m *Model) cliRow() toolRow {
 	row := toolRow{id: "cli", label: "Unity CLI", run: (*Model).cliTool}
 	st := m.cliStatus
-	ver, rng := st.Version.String(), unitycli.VerifiedRange()
+	ver := st.Version.String()
 	switch {
 	case m.safe != nil && m.safe.forced:
 		what := ver
@@ -106,7 +106,7 @@ func (m *Model) cliRow() toolRow {
 	case st.State == unitycli.Outdated && st.Version == (unitycli.Version{}):
 		row.status, row.tone = "not working · press enter to reinstall", toneBad
 	case st.State == unitycli.Outdated:
-		row.status, row.tone = "update required: "+ver+" is older than "+rng+" · enter to update", toneBad
+		row.status, row.tone = "update required: "+ver+" is older than "+unitycli.VerifiedFrom()+" · enter to update", toneBad
 	case st.Unverified():
 		row.status, row.tone = ver+" · not verified · enter for options", toneWarn
 	default:
@@ -176,9 +176,9 @@ func (m *Model) cliTool() tea.Cmd {
 func (m *Model) confirmUnverified(v unitycli.Version, channel string) {
 	m.push(&confirmPopup{
 		title: "Not verified Unity CLI", yes: "Update anyway", danger: true,
-		message: fmt.Sprintf("lazyunity %s is verified with Unity CLI %s. %s is newer and was not checked: "+
-			"commands lazyunity uses may have changed, and parts of lazyunity may stop working.\n\n"+
-			"If they do, lazyunity starts in safe mode and offers to go back to %s. Update at your own risk?",
+		message: fmt.Sprintf("lazyunity %s is verified with Unity CLI %s.\n\n"+
+			"%s is newer and was not tested: if Unity CLI API have changed, lazyunity may stop working.\n\n"+
+			"If this happens, lazyunity starts in safe mode and offers to go back to %s. Update at your own risk?",
 			m.version, unitycli.VerifiedRange(), v, m.verifiedTarget()),
 		onYes: m.moveCLI("Updating the Unity CLI to "+v.String(), unitycli.UpdateOptions{Channel: channel, Target: v.String()}),
 	})
