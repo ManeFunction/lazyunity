@@ -50,7 +50,7 @@ Open: <enter> | Version: v | Platform: p | Pin: f | New: n | Add: a | Remove: d 
 
 </details>
 
-<!IMPORTANT>
+> [!IMPORTANT]
 > If something breaks after a Unity CLI update, run `lazyunity --safe` to start in safe mode and roll the Unity CLI back to a supported version.
 
 ## Requirements
