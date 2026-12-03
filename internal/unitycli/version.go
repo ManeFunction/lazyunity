@@ -27,7 +27,7 @@ var (
 	// updated.
 	MinVersion = Version{Major: 1}
 	// MaxLine is the newest verified release line.
-	MaxLine = Line{Major: 1, Minor: 0}
+	MaxLine = Line{Major: 1, Minor: 3}
 )
 
 // Line is a release line: every patch of Major.Minor.

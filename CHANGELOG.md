@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - preparing for release
+
 ### Added
 
 - An OpenUPM packages popup: press `P` on a project. It lists packages in four groups:
@@ -39,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - "Show the license status" in the Tools tab gives the licensing client's real size: about 10 MB to download and 25 MB on disk, instead of "about 110 MB".
 - Updating an Editor to the newest patch of its release line moved from `u` to `U` (`keybinding.editors.upgrade`).
 - `keybinding.projects.addPackage` (`ctrl+a`) is now `keybinding.projects.packages` (`P`), which opens the OpenUPM packages popup: a `config.yml` that rebinds the old name needs the new one.
+- lazyunity is verified with Unity CLI 1.0 – 1.3, instead of 1.0 only: 1.1, 1.2 and 1.3 changed none of the commands, flags or output fields it uses. A 1.1, 1.2 or 1.3 CLI shows as `ready` instead of `not verified`, and the Unity CLI row offers updates up to the newest 1.3 release.
 - The `openupm` block of the config template offers the official openupm-cli repository (`master`) as a sample, instead of recommending the ManeFunction fork: its fixes were merged upstream in [openupm/openupm-cli#430](https://github.com/openupm/openupm-cli/pull/430).
 
 ### Removed

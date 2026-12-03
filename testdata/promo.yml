@@ -9,8 +9,8 @@
 # The Unity CLI. version: "" or "missing" shows it as not installed; a latest
 # newer than version offers an update. channel: stable (default) or beta.
 cli:
-  version: 1.0.0
-  latest: 1.0.0
+  version: 1.3.0
+  latest: 1.3.0
   channel: stable
 
 account:

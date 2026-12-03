@@ -21,7 +21,7 @@ import (
 // version is the one place the version is written. The release workflow checks
 // that the tag (vX.Y.Z) matches it, so every build, go install included,
 // reports the same version.
-var version = "0.1.0"
+var version = "0.2.0"
 
 func main() {
 	if err := run(); err != nil {

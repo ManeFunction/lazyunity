@@ -28,7 +28,7 @@ lazyunity is a thin, fast front end for the official [Unity CLI](https://docs.un
 │  Tiny Kingdoms  1d ago    6000.3.28f1            WebGL      ││  2022.3.62f1 LTS x86_64 Linux, Windows, Android, iOS                        │
 │  Lighthouse VR  3d ago    6000.3.28f1→6000.6.8f1 Android    │╰──────────────────────────────────────────────────────────────────────1 of 3─╯
 │  Puzzle Garden  6d ago    2022.3.62f1            iOS→Android│╭─[3]─Tools───────────────────────────────────────────────────────────────────╮
-│  Old Platformer 3w ago    2022.3.62f1            Windows    ││Unity CLI                ready · 1.0.0                                       │
+│  Old Platformer 3w ago    2022.3.62f1            Windows    ││Unity CLI                ready · 1.3.0                                       │
 │  Ancient Thing  ✗ missing 2019.4.40f1            Linux      ││Account                  signed in as alex@example.com · enter to sign out   │
 │                                                             ││License                  press enter to check                                │
 │                                                             ││ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ │
@@ -38,14 +38,14 @@ lazyunity is a thin, fast front end for the official [Unity CLI](https://docs.un
 │                                                             ││ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ │
 │                                                             ││OpenUPM CLI              ready · 5.0.8                                       │
 │                                                             ││ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ │
-│                                                             ││About                    lazyunity 0.1.0 · by Mane Function                  │
+│                                                             ││About                    lazyunity 0.2.0 · by Mane Function                  │
 │                                                             ││Donate                   support lazyunity on GitHub Sponsors · enter to open│
 ╰──────────────────────────────────────────────────────1 of 7─╯╰──────────────────────────────────────────────────────────────────────1 of 9─╯
 ╭─Tasks──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ ⠙ Installing 6000.7.0b8 + Web Build Support   [■■■■■■■■■■■■················]  42% download · Downloading Web Build Support                 │
 │ ○ Installing iOS Build Support for 6000.6.8f1 queued                                                                                       │
 ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-Open: <enter> | Version: v | Platform: p | Pin: f | New: n | Add: a | Remove: d | Keybindings: ? | Cancel task: X          ● signed in · 0.1.0
+Open: <enter> | Version: v | Platform: p | Pin: f | New: n | Add: a | Remove: d | Keybindings: ? | Cancel task: X          ● signed in · 0.2.0
 ```
 
 </details>
