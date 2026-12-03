@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.2.0] - preparing for release
 
+New OpenUPM package manager, git helpers and Unity YAML merge tool support.
+Verified on Unity CLI 1.0 - 1.3
+
 ### Added
 
 - An OpenUPM packages popup: press `P` on a project. It lists packages in four groups:
@@ -20,7 +23,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Installed packages show a green check; untick one to remove it with `openupm remove`. A package ticked to be added shows `[↓]`. `o` opens a package's GitHub page. If you close the popup with changes not applied, it asks whether to apply or discard them. If another task is using the project when you apply, the popup stays open with your ticks and asks you to wait. If you open the popup while a change to the project's packages is queued or running, it shows that change, locked: `[↓]` on what is being added and `[x]` on what is being removed. When the change ends, the popup refreshes.
 - The module pickers (installing an Editor, adding modules, updating an Editor) mark ticked modules with `[↓]`, as they are to be installed, instead of `[x]`.
 - A field at the bottom of that popup adds any package. lazyunity looks it up in the OpenUPM registry and adds it to the last group, ticked; the package installs when you apply the popup. During the lookup, the popup and the app don't close.
-- Dependencies in that popup. Ticking a ManeTools module ticks ManeTools, and unticking ManeTools unticks its modules. A package the project has only as a dependency of another one (from `Packages/packages-lock.json`) shows as installed and stays locked while a ticked package needs it. A package `openupm remove` took out, which the lock file keeps until Unity opens the project, is not counted, nor is what only it needed. Once nothing needs it, it unlocks; if you leave it ticked, lazyunity adds it to the manifest at its current version. So you can remove Sound Maneger and keep ManeTools in one pass.
 - `openupm.packages` in `config.yml` adds your own packages to that popup, in their own group, optionally pinned to a version (`com.example.package@1.2.3`).
 - `openupm.showManePackages` and `openupm.showOftenUsed` in `config.yml` show or hide the Mane Packages and Often used groups. Both are `true` by default.
 - A Git tools popup: press `g` on a project. If the project is in no repository, it offers `git init` first. Its three items:
