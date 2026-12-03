@@ -7,10 +7,10 @@ It replaces the Hub: you don't need to install the Hub at all.
 brew install manefunction/tap/lazyunity
 ```
 ```
-scoop bucket add manefunction https://github.com/ManeFunction/scoop-bucket && scoop install manefunction/lazyunity
-```
-```
 winget install ManeFunction.lazyunity
+```
+```
+scoop bucket add manefunction https://github.com/ManeFunction/scoop-bucket && scoop install manefunction/lazyunity
 ```
 
 
@@ -50,11 +50,12 @@ Open: <enter> | Version: v | Platform: p | Pin: f | New: n | Add: a | Remove: d 
 
 </details>
 
-If something breaks after a Unity CLI update, run `lazyunity --safe` to start in safe mode and roll the Unity CLI back to a supported version.
+<!IMPORTANT>
+> If something breaks after a Unity CLI update, run `lazyunity --safe` to start in safe mode and roll the Unity CLI back to a supported version.
 
 ## Requirements
 
-- The Unity CLI, version 1.0.0 or newer. If it is missing, lazyunity offers to install it with Unity's official installer (Tools tab, `[3]`). [docs/UnityCLI.md](docs/UnityCLI.md) lists every CLI command, flag and output field lazyunity relies on, and the CLI version I checked them against.
+- The compatible version of Unity CLI. If it is missing, lazyunity offers to install it with Unity's official installer (Tools tab, `[3]`). [docs/UnityCLI.md](docs/UnityCLI.md) lists every CLI command, flag and output field lazyunity relies on.
 - Linux, macOS or Windows. A terminal with colours and, ideally, mouse support.
 
 ## Installation
@@ -82,6 +83,7 @@ Install **lazyunity** with `brew`, `scoop` or `winget` if you can: they also kee
     - Run `go install github.com/ManeFunction/lazyunity/cmd/lazyunity@latest`. It needs Go 1.27.3 or newer and
       puts the app into `$(go env GOPATH)/bin`, which should be on your `PATH`.
     - Verify the installation with `lazyunity --version`.
+    - Tools, like `gup` can keep your go apps installed that way updated.
 5) **Ready-to-use binaries (manual installation)**
     - Download the archive for your system from the [GitHub Releases](https://github.com/ManeFunction/lazyunity/releases)
       page: `darwin` is macOS, `arm64` is Apple Silicon and Windows on ARM, `amd64` is Intel and AMD.
@@ -98,12 +100,12 @@ Install **lazyunity** with `brew`, `scoop` or `winget` if you can: they also kee
 
 | Panel | What it shows |
 |---|---|
-| **[1] Projects** | Your projects with the last time each was opened, its Unity version and its build platform. |
+| **[1] Projects** | Your projects with the base information about them. |
 | **[2] Editors** | **Installed Editors** with their platforms, and **Releases** you can install. `enter` on an Editor shows its modules. |
-| **[3] Options** | **Tools**, in groups: the Unity CLI, your account and the license; the default project folder, the editors folder and the config file; the OpenUPM CLI; About and Donate. |
-| **Tasks** (bottom) | Progress of installs. The frame shows up **only while something installs**. Tasks run one at a time, and you can't queue the same Editor or module twice. |
+| **[3] Tools** | Tools and configs |
+| **Tasks** (bottom) | Progress of installs. The frame shows up **only while something installs**. Tasks run one at a time, but you can queue. |
 
-`+` and `_` switch the screen mode: **full** (every panel), **projects** (only Projects) and **editors** (Editors and Options). Jumping to a panel that is not on screen (`1`, `2`, `3`) switches to the mode that shows it.
+`+` and `_` switch the screen mode: **full** (every panel), **projects** (only Projects) and **editors** (Editors and Tools). Jumping to a panel that is not on screen (`1`, `2`, `3`) switches to the mode that shows it.
 
 A new Unity version or platform for a project applies the next time you open it. Until then the change shows in yellow, as `6000.6.8f1→2022.3.62f1` or `Linux→Android`.
 
@@ -185,40 +187,19 @@ Everything follows lazygit where lazygit has an equivalent. `?` shows the keys t
 
 ## Configuration
 
-`config.yml` lives in `~/.config/lazyunity/` (`~/Library/Application Support/lazyunity/` on macOS, `%LOCALAPPDATA%\lazyunity\` on Windows, as with lazygit), or wherever `--config-dir` or `$LAZYUNITY_CONFIG_DIR` points. If `$XDG_CONFIG_HOME` is set, the file lives in `$XDG_CONFIG_HOME/lazyunity/` on every system. lazyunity only reads `config.yml`; what the interface remembers (pending choices, sort order) goes to `state.yml` next to it. The first time you open `config.yml` from the Tools tab, lazyunity fills it with every setting, keybindings included, commented out and set to the default.
+`config.yml` lives in the same place as lazygit's config:
 
-```yaml
-gui:
-  border: rounded            # rounded, single, double, bold, hidden
-  sidePanelWidth: 0.45
-  mouseEvents: true
-  showPanelJumps: true
-  showListFooter: true       # "1 of 20" on a list's bottom border
-  screenMode: full           # full, projects, editors
-  portraitMode: auto         # one column of panels: auto, always, never
-  portraitModeAutoMaxWidth: 84   # auto: when the window is at most this wide
-  portraitModeAutoMinHeight: 46  # and at least this tall
-  theme:                     # a colour and modifiers: [brightblue, bold], '#5c9dff', ...
-    activeBorderColor: [brightblue, bold]
-    selectedLineBgColor: [blue]
-keybinding:                  # lazygit's notation works: <c-s>, <space>, <enter>
-  universal:
-    quit: [q, <c-c>]
-    refresh: <disabled>
-  projects:
-    open: [<enter>, O]
-os:
-  edit: code {{dir}}         # for `e`; default is $VISUAL / $EDITOR
-  openFolder: ''             # default is xdg-open, open or explorer
-  shell: ''                  # for `:`; default is $SHELL, or cmd on Windows (pwsh works too)
-unity:
-  cliPath: ''                # default: found automatically
-projects:
-  defaultLocation: ~/Projects
-quitAfterOpen: false
-```
+| Platform | Path |
+| --- | --- |
+| Linux | `~/.config/lazyunity/` |
+| macOS | `~/Library/Application Support/lazyunity/` |
+| Windows | `%LOCALAPPDATA%\lazyunity\` |
+| Any, with `$XDG_CONFIG_HOME` set | `$XDG_CONFIG_HOME/lazyunity/` |
+| Any, with `--config-dir` or `$LAZYUNITY_CONFIG_DIR` | that directory |
 
-**Command lines** (`os.edit`, `os.openFolder`, `$VISUAL` / `$EDITOR`) split into words as in a shell, and quotes group words, but lazyunity expands nothing in them. On Windows a backslash is part of the path, so `C:\Tools\nvim.exe {{dir}}` works as written; on Unix it escapes the next character.
+lazyunity only reads `config.yml`; what the interface remembers (pending choices, sort order) goes to `state.yml` next to it.
+
+The first time you open `config.yml` from the Tools tab, lazyunity fills it with every setting, keybindings included, commented out and set to the default.
 
 ## OpenUPM
 
@@ -226,14 +207,8 @@ lazyunity can add [OpenUPM](https://openupm.com) packages to your projects throu
 
 - **Installing the CLI.** The **OpenUPM CLI** row of the Tools tab installs it with npm, which needs Node.js. By default you get the official release from the npm registry. With `openupm.repo` set in `config.yml`, lazyunity clones and builds that repository (the official one or a fork) instead, which also needs git.
 - **Updates.** Like the Unity CLI row, the row says `ready · <version>` for the npm release and `update available: <version>` once a newer one is out. A build from a repository reads `<version> · from <repo>@<branch> #<commit>`, and the row offers an update whenever the branch has newer commits, even when the version did not change.
-- **Packages.** `P` in Projects opens the project's OpenUPM packages, in four groups:
-  - **Mane Packages:** [ManeTools](https://github.com/ManeFunction/ManeTools-Unity), [ManeTools for UI](https://github.com/ManeFunction/ManeTools-UnityUI) and [Sound Maneger](https://github.com/ManeFunction/sound-maneger).
-  - **Often used:** [UniTask](https://github.com/Cysharp/UniTask), [Particle Effect For UGUI](https://github.com/mob-sakai/ParticleEffectForUGUI), [SoftMask For UGUI](https://github.com/mob-sakai/SoftMaskForUGUI) and [UIEffect](https://github.com/mob-sakai/UIEffect).
-  - **Your selection:** `openupm.packages` of `config.yml` (below).
-  - **Other installed:** the rest of the manifest's packages that come from OpenUPM, and the ones you add in the popup.
-
-  Packages the project already has show a green `[✓]`. `space` ticks a package to add, marked `[↓]`; unticking an installed one marks it `[x]`. `enter` lists the changes and, once you confirm, runs `openupm add` for the ticked packages and `openupm remove` for the unticked ones. Ticking ManeTools for UI or Sound Maneger also ticks ManeTools, which they need; unticking ManeTools unticks them. `o` opens the selected package's GitHub page. `esc` with changes not applied asks whether to apply them (`enter`), discard them (`d`) or go back to the list (`esc`).
-- **Adding any package.** The field at the bottom of the list (`tab`, or `down` past the last package) takes a package name, such as `com.example.package` or `com.example.package@1.2.0`. `enter` looks it up in the OpenUPM registry; the popup and lazyunity don't close until the answer comes. If the registry has the package, it joins the last group, ticked, and lazyunity adds it with the rest when you apply the popup. `enter` in the empty field applies it.
+- **Packages.** `P` in Projects opens the project's OpenUPM packages with some recommended packages, that can be removed with a config.
+- **Adding any package.** The field at the bottom of the list (`tab`, or `down` past the last package) takes a package name, such as `com.example.package` or `com.example.package@1.2.0`. `enter` looks it up in the OpenUPM registry.
 - **New projects.** With the CLI installed, `n` (new project) ends with a step with the same list. lazyunity adds the ticked packages before the Editor opens.
 - **Your own packages.** `openupm.packages` in `config.yml` adds packages to the list, in their own group, optionally pinned to a version:
 
@@ -241,7 +216,6 @@ lazyunity can add [OpenUPM](https://openupm.com) packages to your projects throu
   openupm:
     packages: [com.example.package, com.example.other@1.2.3]
   ```
-- **Hiding the built-in groups.** `openupm.showManePackages: false` hides Mane Packages, and `openupm.showOftenUsed: false` hides Often used. Both show by default. A hidden package the project already has is still listed, under Other installed.
 
 **Where the CLI comes from**: the `openupm` block of `config.yml` sets it.
 
@@ -255,10 +229,7 @@ lazyunity can add [OpenUPM](https://openupm.com) packages to your projects throu
 
 `g` on a project opens **Git tools**. They need `git` on the `PATH`. If the project is in no repository, the popup offers `git init` in the project folder first and keeps the other items locked until then.
 
-1. **Add .gitignore** (`1`) writes a `.gitignore` into the project folder. It is based on GitHub's [Unity.gitignore](https://github.com/github/gitignore/blob/main/Unity.gitignore) plus the IDE and OS templates. It ignores:
-   - what Unity generates: `Library`, `Temp`, `Obj`, `Logs`, `UserSettings`, `Build(s)`, crash and recovery files;
-   - IDE files: `.idea`, `.vscode`, `.vs`, `.fleet`, `*.csproj`, `*.sln`;
-   - OS clutter: `.DS_Store`, `Thumbs.db`, `desktop.ini`, `.directory`.
+1. **Add .gitignore** (`1`) writes a `.gitignore` into the project folder. It is based on GitHub's [Unity.gitignore](https://github.com/github/gitignore/blob/main/Unity.gitignore) plus the IDE and OS templates.
 2. **Add .gitattributes** (`2`) writes a `.gitattributes` into the repository root:
    - `* text=auto`: the repository keeps LF line endings. Windows checkouts get CRLF, and git converts them back to LF on commit. `.sh` files always use LF; `.bat`, `.cmd` and `.ps1` always use CRLF.
    - Textures, audio, video, 3D models, fonts, archives, libraries and `LightingData.asset` are marked `binary`, so git never diffs or merges them.
