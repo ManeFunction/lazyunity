@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/ManeFunction/lazyunity/internal/config"
 	"github.com/ManeFunction/lazyunity/internal/launch"
 	"github.com/ManeFunction/lazyunity/internal/openupm"
+	"github.com/ManeFunction/lazyunity/internal/releasenotes"
 	"github.com/ManeFunction/lazyunity/internal/state"
 	"github.com/ManeFunction/lazyunity/internal/unity"
 	"github.com/ManeFunction/lazyunity/internal/unitycli"
@@ -78,16 +80,51 @@ type hostRecorder struct {
 	editors       []string // exe, then the project, then the target, joined by spaces
 	added         [][]string
 	removed       [][]string
-	known         map[string]openupm.Package // what LookupPackage finds, by package
-	openupm       string                     // the OpenUPM CLI found, if any
-	openupmLatest string                     // what LatestOpenUPM answers
-	verifiedCLI   string                     // what LatestVerifiedCLI answers; empty: the CDN could not tell
-	git           *memGit                    // the git Git answers; nil: git is not installed
-	err           error                      // what every start answers
+	known         map[string]openupm.Package      // what LookupPackage finds, by package
+	openupm       string                          // the OpenUPM CLI found, if any
+	openupmLatest string                          // what LatestOpenUPM answers
+	verifiedCLI   string                          // what LatestVerifiedCLI answers; empty: the CDN could not tell
+	git           *memGit                         // the git Git answers; nil: git is not installed
+	notes         map[string][]releasenotes.Block // what ReleaseNotes finds, by version
+	notesAsked    [][2]string                     // the versions asked for: from (or ""), then to
+	err           error                           // what every start answers
 }
 
 // recorder is the model's host recorder.
 func recorder(m *Model) *hostRecorder { return m.host.(*hostRecorder) }
+
+func (h *hostRecorder) ReleaseNotes(_ context.Context, version string) (releasenotes.Notes, error) {
+	h.notesAsked = append(h.notesAsked, [2]string{"", version})
+	b, ok := h.notes[version]
+	if !ok {
+		return releasenotes.Notes{}, fmt.Errorf("%s: %w", version, releasenotes.ErrNotFound)
+	}
+	return releasenotes.Notes{Version: version, Blocks: b}, nil
+}
+
+func (h *hostRecorder) ReleaseNotesBetween(_ context.Context, from, to string) ([]releasenotes.Notes, error) {
+	h.notesAsked = append(h.notesAsked, [2]string{from, to})
+	var out []releasenotes.Notes
+	for v, b := range h.notes {
+		if unity.CompareStrings(v, from) > 0 && unity.CompareStrings(v, to) <= 0 {
+			out = append(out, releasenotes.Notes{Version: v, Blocks: b})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return unity.CompareStrings(out[i].Version, out[j].Version) > 0 })
+	return out, nil
+}
+
+func (h *hostRecorder) ReleaseLine(_ context.Context, version string) ([]releasenotes.Notes, error) {
+	h.notesAsked = append(h.notesAsked, [2]string{"line", version})
+	var out []releasenotes.Notes
+	for v, b := range h.notes {
+		if unity.CompareStrings(v, version) <= 0 {
+			out = append(out, releasenotes.Notes{Version: v, Blocks: b})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return unity.CompareStrings(out[i].Version, out[j].Version) < 0 })
+	return out, nil
+}
 
 func (h *hostRecorder) OpenURL(url string) error { h.urls = append(h.urls, url); return h.err }
 

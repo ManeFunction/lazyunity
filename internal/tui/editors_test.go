@@ -712,7 +712,7 @@ func TestCleanDownloadCache(t *testing.T) {
 	press(m, "2")
 	f := useFakeCLI(t, m)
 	f.cache = info
-	_, cmd := m.Update(keyMsg("C"))
+	_, cmd := m.Update(keyMsg("ctrl+x"))
 	drain(m, cmd)
 	out := screenText(m)
 	for _, want := range []string{"Clean download cache", "3 files", "1.5 GB", "/home/u/.config/unityhub/downloads"} {
@@ -721,7 +721,7 @@ func TestCleanDownloadCache(t *testing.T) {
 		}
 	}
 	if _, ok := m.popups[len(m.popups)-1].(*confirmPopup); !ok {
-		t.Fatalf("C asks first")
+		t.Fatalf("ctrl+x asks first")
 	}
 	_, cmd = m.Update(keyMsg("enter"))
 	drain(m, cmd)
@@ -738,7 +738,7 @@ func TestCleanDownloadCache(t *testing.T) {
 	}
 	f = useFakeCLI(t, m)
 	f.cache = unitycli.CacheInfo{Path: info.Path}
-	_, cmd = m.Update(keyMsg("C"))
+	_, cmd = m.Update(keyMsg("ctrl+x"))
 	drain(m, cmd)
 	if len(m.popups) != 0 || !strings.Contains(screenText(m), "The download cache is empty") {
 		t.Errorf("an empty cache is only reported:\n%s", screenText(m))
@@ -759,9 +759,13 @@ func TestCleanDownloadCache(t *testing.T) {
 		t.Errorf("C in Projects = %v", a)
 	}
 	for _, c := range []ctxID{ctxEditors, ctxModules, ctxReleases} {
-		if a := m.keymap.lookup(c, "C"); a == nil || a.name() != "cleanCache" {
-			t.Errorf("C in %s = %v", c.group(), a)
+		if a := m.keymap.lookup(c, "ctrl+x"); a == nil || a.name() != "cleanCache" {
+			t.Errorf("ctrl+x in %s = %v", c.group(), a)
 		}
+	}
+	// C on the Releases tab compiles the release line's changes
+	if a := m.keymap.lookup(ctxReleases, "C"); a == nil || a.id != "releases.compiled" {
+		t.Errorf("C in Releases = %v", a)
 	}
 }
 

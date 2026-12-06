@@ -12,6 +12,7 @@ import (
 	"github.com/ManeFunction/lazyunity/internal/gitsetup"
 	"github.com/ManeFunction/lazyunity/internal/launch"
 	"github.com/ManeFunction/lazyunity/internal/openupm"
+	"github.com/ManeFunction/lazyunity/internal/releasenotes"
 	"github.com/ManeFunction/lazyunity/internal/unitycli"
 )
 
@@ -43,12 +44,39 @@ type host interface {
 	ReadPackages(dir string) (installedPackages, error)
 	// LookupPackage asks the OpenUPM registry for a package.
 	LookupPackage(ctx context.Context, id string) (openupm.Package, error)
+	// ReleaseNotes reads the release notes of an Editor version.
+	ReleaseNotes(ctx context.Context, version string) (releasenotes.Notes, error)
+	// ReleaseNotesBetween reads the notes of every release after from, up to
+	// to, of the same release line, newest first.
+	ReleaseNotesBetween(ctx context.Context, from, to string) ([]releasenotes.Notes, error)
+	// ReleaseLine reads the notes that make up a release: its line's .0f1 and
+	// every patch after it, up to the release, oldest first.
+	ReleaseLine(ctx context.Context, version string) ([]releasenotes.Notes, error)
 	// Git is what the Git tools run on; ok is false when git is not installed.
 	Git() (g gitOps, ok bool)
 }
 
 // machine is the host lazyunity runs on.
-type machine struct{ env unitycli.Env }
+type machine struct {
+	env   unitycli.Env
+	notes *releasenotes.Client
+}
+
+func newMachine(env unitycli.Env) machine {
+	return machine{env: env, notes: &releasenotes.Client{}}
+}
+
+func (h machine) ReleaseNotes(ctx context.Context, version string) (releasenotes.Notes, error) {
+	return h.notes.Version(ctx, version)
+}
+
+func (h machine) ReleaseNotesBetween(ctx context.Context, from, to string) ([]releasenotes.Notes, error) {
+	return h.notes.Between(ctx, from, to)
+}
+
+func (h machine) ReleaseLine(ctx context.Context, version string) ([]releasenotes.Notes, error) {
+	return h.notes.Line(ctx, version)
+}
 
 func (machine) ReadPackages(dir string) (installedPackages, error) { return readInstalled(dir) }
 

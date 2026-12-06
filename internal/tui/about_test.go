@@ -282,14 +282,14 @@ func TestConfigTemplatePopupSwitches(t *testing.T) {
 	}
 }
 
-func TestReleaseNotesOpenInTheBrowser(t *testing.T) {
+func TestReleasePageOpensInTheBrowser(t *testing.T) {
 	m := newTestModel(t)
 	opened := &recorder(m).urls
 	m.releasesTab.SetItems([]unitycli.Release{{Version: "6000.5.1f1", Architecture: "x86_64"}})
 	press(m, "2", "]")
 	press(m, "o")
 	if len(*opened) != 1 || (*opened)[0] != "https://unity.com/releases/editor/whats-new/6000.5.1f1" {
-		t.Errorf("o opens the release notes: %v", *opened)
+		t.Errorf("o opens the release page: %v", *opened)
 	}
 }
 

@@ -181,7 +181,7 @@ func New(o Options) (*Model, error) {
 		m.env.LookPath = real.LookPath
 	}
 	if m.host = o.host; m.host == nil {
-		m.host = machine{env: m.env}
+		m.host = newMachine(m.env)
 	}
 	if m.st == nil {
 		// state.yml lives next to config.yml; without a folder for them it

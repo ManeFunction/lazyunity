@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
@@ -222,17 +223,54 @@ type infoPopup struct {
 	danger bool // the text is an error: drawn in red
 	offset int
 	height int
+	// wanted is the box width asked for, 80 when 0.
+	wanted int
+	// render, when set, draws the text instead of lines, to a width: for text
+	// that wraps in its own way, such as indented items. With search, it is
+	// given what is searched for, and shows only what matches. Set it with
+	// setRender.
+	render func(m *Model, w int, query string) []string
+	// search lets / search the text, in a field at the bottom of the box.
+	search bool
+	typing bool   // the search field has the keyboard
+	query  *input // what is searched for; nil until / is first pressed
+	// keys are the popup's own keys besides scrolling and closing; hint names
+	// them at the bottom of the box.
+	keys map[string]func(m *Model) tea.Cmd
+	hint string
 
 	wrapped []string // lines wrapped to the width of the last drawing
 	wrapW   int
+	wrapQ   string // and to the search then
 }
 
+// setRender changes how the text is drawn, as when what it shows has loaded.
+func (p *infoPopup) setRender(render func(m *Model, w int, query string) []string) {
+	p.render, p.wrapped = render, nil
+}
+
+// searched is what is searched for, "" when nothing is.
+func (p *infoPopup) searched() string {
+	if p.query == nil {
+		return ""
+	}
+	return strings.TrimSpace(p.query.String())
+}
+
+// searchRow reports whether the box shows the search field.
+func (p *infoPopup) searchRow() bool { return p.typing || p.searched() != "" }
+
 // rows is the text as drawn, wrapped to w cells.
-func (p *infoPopup) rows(w int) []string {
-	if p.wrapped != nil && p.wrapW == w {
+func (p *infoPopup) rows(m *Model, w int) []string {
+	q := p.searched()
+	if p.wrapped != nil && p.wrapW == w && p.wrapQ == q {
 		return p.wrapped
 	}
-	p.wrapW = w
+	p.wrapW, p.wrapQ = w, q
+	if p.render != nil {
+		p.wrapped = p.render(m, w, q)
+		return p.wrapped
+	}
 	p.wrapped = make([]string, 0, len(p.lines))
 	for _, l := range p.lines {
 		if width(l) <= w {
@@ -251,13 +289,67 @@ func (p *infoPopup) total() int {
 	return len(p.lines)
 }
 
+// updateSearch handles a key while the search field has the keyboard: enter
+// keeps the search and goes back to scrolling, esc drops it.
+func (p *infoPopup) updateSearch(msg tea.Msg) {
+	before := p.query.String()
+	switch msg := msg.(type) {
+	case tea.KeyPressMsg:
+		switch msg.String() {
+		case "enter":
+			p.typing = false
+		case "esc":
+			p.query.Set("")
+			p.typing = false
+		case "down", "ctrl+n":
+			p.offset++
+		case "up", "ctrl+p":
+			p.offset--
+		case "pgdown":
+			p.offset += max(p.height-1, 1)
+		case "pgup":
+			p.offset -= max(p.height-1, 1)
+		default:
+			p.query.Key(msg)
+		}
+	case tea.PasteMsg:
+		p.query.Paste(msg.Content)
+	}
+	if p.query.String() != before {
+		p.offset = 0
+	}
+}
+
 func (p *infoPopup) update(m *Model, msg tea.Msg) (func(*Model) tea.Cmd, bool) {
+	if p.typing {
+		switch msg.(type) {
+		case tea.KeyPressMsg, tea.PasteMsg:
+			p.updateSearch(msg)
+			p.offset = clamp(p.offset, 0, max(p.total()-p.height, 0))
+			return nil, false
+		}
+	}
 	maxOff := max(p.total()-p.height, 0)
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		switch msg.String() {
-		case "esc", "q", "enter":
+		case "esc":
+			if p.searched() != "" {
+				p.query.Set("")
+				p.offset = 0
+				return nil, false
+			}
 			return nil, true
+		case "q", "enter":
+			return nil, true
+		case "/":
+			if p.search {
+				if p.query == nil {
+					p.query = newInput("")
+				}
+				p.typing = true
+				return nil, false
+			}
 		case "j", "down":
 			p.offset++
 		case "k", "up":
@@ -270,6 +362,10 @@ func (p *infoPopup) update(m *Model, msg tea.Msg) (func(*Model) tea.Cmd, bool) {
 			p.offset = 0
 		case "end", ">":
 			p.offset = maxOff
+		default:
+			if run, ok := p.keys[msg.String()]; ok {
+				return run, false
+			}
 		}
 	case tea.MouseWheelMsg:
 		if msg.Button == tea.MouseWheelUp {
@@ -286,10 +382,11 @@ func (p *infoPopup) layers(m *Model) (string, string, int)          { return p.v
 func (p *infoPopup) click(*Model, int) (func(*Model) tea.Cmd, bool) { return nil, false }
 
 func (p *infoPopup) view(m *Model) string {
-	w := m.boxWidth(80, 40)
+	w := m.boxWidth(cmp.Or(p.wanted, 80), 40)
 	inner := w - 2
-	rows := p.rows(inner - 2)
-	p.height = clamp(len(rows), 1, max(m.h-6, 3))
+	rows := p.rows(m, inner-2)
+	extra := b2i(p.searchRow())
+	p.height = clamp(len(rows), 1, max(m.h-6-extra, 3))
 	p.offset = clamp(p.offset, 0, max(len(rows)-p.height, 0))
 	end := min(p.offset+p.height, len(rows))
 	shown := make([]string, 0, p.height)
@@ -299,12 +396,23 @@ func (p *infoPopup) view(m *Model) string {
 		}
 		shown = append(shown, " "+l)
 	}
-	footer := ""
+	if extra > 0 {
+		for len(shown) < p.height {
+			shown = append(shown, "")
+		}
+		label := "Filter: "
+		field := m.th.Dim.Render(p.query.String())
+		if p.typing {
+			field = p.query.View(inner - 2 - width(label))
+		}
+		shown = append(shown, " "+label+field)
+	}
+	footer := p.hint
 	if len(rows) > p.height {
-		footer = fmt.Sprintf("%d of %d", min(p.offset+p.height, len(rows)), len(rows))
+		footer = strings.TrimPrefix(p.hint+" · ", " · ") + fmt.Sprintf("%d of %d", min(p.offset+p.height, len(rows)), len(rows))
 	}
 	return m.th.renderFrame(frame{
-		w: w, h: p.height + 2, tabs: []string{p.title}, focused: true, lines: shown, footer: footer,
+		w: w, h: p.height + 2 + extra, tabs: []string{p.title}, focused: true, lines: shown, footer: footer,
 		scroll: scrollbar{offset: p.offset, visible: p.height, total: len(rows)},
 	})
 }

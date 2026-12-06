@@ -33,6 +33,11 @@ Verified on Unity CLI 1.0 - 1.3
   When a file is already there, the popup asks whether to add the missing lines or replace the file. Lines added to a `.gitattributes` go before your own rules, so that yours still win.
 - The YAML merge tool follows its project: when the project moves to another Unity version, lazyunity points the tool at the new Editor.
 - A git step in the new project wizard: initialize a repository, and add the three Git tools items. They stay locked until the first box is ticked, unless the project's folder is already inside a repository. Inside one whose root already has a `.gitattributes`, Add .gitattributes starts unticked.
+- Release notes in the app. On the Releases tab, `c` (`keybinding.releases.notes`) shows a release's notes in a popup, as text read from Unity's Release API. `o` in the popup opens the release page.
+- `c` on an installed Editor with a newer patch shows what changed up to it: the notes of every version in between, newest first, each under its version. Only the newest version keeps its Known Issues.
+- `C` on the Releases tab (`keybinding.releases.compiled`) shows every change of the release line up to that version, compiled into one list: the line's `.0f1` (its changes since the last beta and its final notes) and every patch after it. Each change is listed once, under its kind (Features, Improvements, API Changes, Changes, Fixes), sorted by area; a change a patch brought is tagged with the patch. Packages are one line each: a package updated several times shows its first and last version, one added and then updated shows as added, at its last version. The Known Issues are those of the chosen version.
+- `C` on an installed Editor more than 1 patch behind the newest (`keybinding.editors.compiled`) compiles the same way every change up to the newest patch: each change once, under its kind, tagged with the patch that brought it.
+- `/` in a release notes popup filters the notes: only the matching entries stay, under their headings, with the matches marked. `esc` clears the filter.
 
 ### Changed
 
@@ -45,6 +50,8 @@ Verified on Unity CLI 1.0 - 1.3
 - `keybinding.projects.addPackage` (`ctrl+a`) is now `keybinding.projects.packages` (`P`), which opens the OpenUPM packages popup: a `config.yml` that rebinds the old name needs the new one.
 - lazyunity is verified with Unity CLI 1.0 – 1.3, instead of 1.0 only: 1.1, 1.2 and 1.3 changed none of the commands, flags or output fields it uses. A 1.1, 1.2 or 1.3 CLI shows as `ready` instead of `not verified`, and the Unity CLI row offers updates up to the newest 1.3 release.
 - The `openupm` block of the config template offers the official openupm-cli repository (`master`) as a sample, instead of recommending the ManeFunction fork: its fixes were merged upstream in [openupm/openupm-cli#430](https://github.com/openupm/openupm-cli/pull/430).
+- `o` on the Releases tab still opens the release page in the browser; its action is now `keybinding.releases.page`. A `config.yml` that rebinds `keybinding.releases.notes` now rebinds the popup.
+- Cleaning the download cache moved from `C` to `ctrl+x` everywhere in the Editors panel (`keybinding.editors.cleanCache`, `keybinding.modules.cleanCache`, `keybinding.releases.cleanCache`), as `C` on the Releases tab now compiles the release line's changes.
 
 ### Removed
 

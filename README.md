@@ -164,6 +164,8 @@ Everything follows lazygit where lazygit has an equivalent. `?` shows the keys t
 | `d` | uninstall |
 | `space` | set default |
 | `U` | update to the newest patch, when one is out (the row says "· update X available ·") |
+| `c` | changes up to the newest patch: the release notes of every version in between, each under its version |
+| `C` | all changes up to the newest patch, compiled into one list, each change tagged with the patch that brought it (when more than 1 patch behind) |
 | `o` | folder |
 | `y` | copy |
 
@@ -181,9 +183,13 @@ Everything follows lazygit where lazygit has an equivalent. `?` shows the keys t
 | `enter`, `space` | install |
 | `/` | filter by version, in the row at the bottom of the tab (searches every page of releases, not only the loaded ones) |
 | `ctrl+s` | release stream: Supported (the default), LTS, Beta, Alpha or All |
-| `o` | release notes |
+| `c` | changes: the release notes, in a popup |
+| `C` | all changes of the release line up to this version, compiled: the `.0f1` and every patch after it, each change once, under its kind; a patch's changes are tagged with it, and a package updated several times is one line, from its first version to its last |
+| `o` | release page, in the browser |
 
-**Anywhere in the Editors panel**: `C` cleans the download cache: installers and partial downloads of interrupted installs. It shows the size and asks first, and it doesn't run while a task runs.
+In a release notes popup, `/` filters the notes (only the matching entries stay, under their headings), `o` opens the release page, and `esc` clears the filter, then closes.
+
+**Anywhere in the Editors panel**: `ctrl+x` cleans the download cache: installers and partial downloads of interrupted installs. It shows the size and asks first, and it doesn't run while a task runs.
 
 ## Configuration
 

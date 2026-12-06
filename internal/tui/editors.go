@@ -29,6 +29,15 @@ func editorActions() []*action {
 		on(&action{id: "editors.upgrade", ctx: ctxEditors, keys: []string{"U"}, desc: "Update to the newest patch of this release line", hint: "Update",
 			enabled: func(m *Model) bool { e, ok := m.editorsTab.Selected(); return ok && e.Update != "" }},
 			func(m *Model, e editorRow) tea.Cmd { m.updateConfirm(e); return nil }),
+		on(&action{id: "editors.changes", ctx: ctxEditors, keys: []string{"c"}, desc: "Show the release notes of every patch up to the newest", hint: "Changes",
+			enabled: func(m *Model) bool { e, ok := m.editorsTab.Selected(); return ok && e.Update != "" }},
+			func(m *Model, e editorRow) tea.Cmd { return m.showChanges(e.Version, e.Update) }),
+		on(&action{id: "editors.compiled", ctx: ctxEditors, keys: []string{"C"}, desc: "Show every change up to the newest patch, compiled", hint: "All changes",
+			enabled: func(m *Model) bool {
+				e, ok := m.editorsTab.Selected()
+				return ok && e.Update != "" && patchesBetween(e.Version, e.Update) > 1
+			}},
+			func(m *Model, e editorRow) tea.Cmd { return m.showCompiledChanges(e.Version, e.Update) }),
 		on(&action{id: "editors.openFolder", ctx: ctxEditors, keys: []string{"o"}, desc: "Open the Editor's folder"},
 			func(m *Model, e editorRow) tea.Cmd { return m.openFolder(editorDir(e)) }),
 		on(&action{id: "editors.copy", ctx: ctxEditors, keys: []string{"y"}, desc: "Copy the version or path"},
@@ -534,10 +543,11 @@ type cacheInfoMsg struct {
 	err  error
 }
 
-// cleanCacheAction is the C key of the Editors panel, in one of its contexts.
+// cleanCacheAction is the ctrl+x key of the Editors panel, in one of its
+// contexts.
 func cleanCacheAction(c ctxID) *action {
 	return &action{
-		id: c.group() + ".cleanCache", ctx: c, keys: []string{"C"},
+		id: c.group() + ".cleanCache", ctx: c, keys: []string{"ctrl+x"},
 		desc: "Clean the download cache (what unfinished installs left behind)",
 		run:  func(m *Model) tea.Cmd { return m.cleanCacheFlow() },
 	}

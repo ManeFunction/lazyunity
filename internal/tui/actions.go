@@ -13,7 +13,7 @@ func buildActions() []*action {
 	all = append(all, editorActions()...)
 	all = append(all, moduleActions()...)
 	all = append(all, releaseActions()...)
-	// C cleans the download cache from anywhere in the Editors panel
+	// ctrl+x cleans the download cache from anywhere in the Editors panel
 	for _, c := range []ctxID{ctxEditors, ctxModules, ctxReleases} {
 		all = append(all, cleanCacheAction(c))
 	}
