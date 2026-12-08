@@ -61,6 +61,36 @@ func TestDonateTool(t *testing.T) {
 	}
 }
 
+func TestReportIssueTool(t *testing.T) {
+	m := newTestModel(t)
+	recorder(m).openIssues = 4
+	var ids []string
+	for _, r := range m.toolsTab.Items() {
+		ids = append(ids, r.id)
+	}
+	if got := strings.Join(ids, " "); !strings.HasSuffix(got, "about issues donate") {
+		t.Errorf("Report issue sits between About and Donate: %s", got)
+	}
+	if s := m.issuesRow().status; s != "new issue on GitHub · enter to open" {
+		t.Errorf("before GitHub answers: %q", s)
+	}
+	drain(m, m.reload(srcIssues))
+	if s := m.issuesRow().status; s != "Unresolved issues: 4 · enter to open" {
+		t.Errorf("after GitHub answers: %q", s)
+	}
+	recorder(m).openIssues = -1
+	drain(m, m.reload(srcIssues))
+	if s := m.issuesRow().status; s != "Unresolved issues: 4 · enter to open" {
+		t.Errorf("a failed check keeps the last count: %q", s)
+	}
+	opened := &recorder(m).urls
+	selectTool(t, m, "issues")
+	press(m, "enter")
+	if len(*opened) != 1 || (*opened)[0] != newIssueURL {
+		t.Errorf("Report issue opens a new issue: %v", *opened)
+	}
+}
+
 func TestAboutNamesTheAuthorAndTheRepository(t *testing.T) {
 	m := newTestModel(t)
 	selectTool(t, m, "about")

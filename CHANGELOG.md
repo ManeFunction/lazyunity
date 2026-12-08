@@ -38,9 +38,11 @@ Verified on Unity CLI 1.0 - 1.3
 - `C` on the Releases tab (`keybinding.releases.compiled`) shows every change of the release line up to that version, compiled into one list: the line's `.0f1` (its changes since the last beta and its final notes) and every patch after it. Each change is listed once, under its kind (Features, Improvements, API Changes, Changes, Fixes), sorted by area; a change a patch brought is tagged with the patch. Packages are one line each: a package updated several times shows its first and last version, one added and then updated shows as added, at its last version. The Known Issues are those of the chosen version.
 - `C` on an installed Editor more than 1 patch behind the newest (`keybinding.editors.compiled`) compiles the same way every change up to the newest patch: each change once, under its kind, tagged with the patch that brought it.
 - `/` in a release notes popup filters the notes: only the matching entries stay, under their headings, with the matches marked. `esc` clears the filter.
+- A Report issue row in the Tools tab, between About and Donate: `enter` opens a new issue on lazyunity's GitHub. The row shows how many issues are open (`Unresolved issues: N`), as GitHub counts them at launch.
 
 ### Changed
 
+- The Report an issue row of safe mode is now Report issue: it opens a new issue instead of the issues list, and shows the open issues count too.
 - With the OpenUPM CLI installed, the new project wizard ends with a step for the OpenUPM packages popup: the sixth, or the seventh after the git step. The ManeTools options moved there from the options step.
 - The Editor install confirmation lists the modules one per line, and the offer to move projects after an Editor update lists the projects the same way, instead of in one comma-separated sentence.
 - Pinned projects are marked with `♥` instead of `★`. The star now marks only the default Editor.

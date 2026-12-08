@@ -118,6 +118,7 @@ type Model struct {
 	authKnown   bool
 	cliUpdate   unitycli.UpdateInfo // what the launch check found; empty until it answers
 	cliVerified unitycli.Version    // the newest verified Unity CLI release; zero until the CDN answers
+	openIssues  int                 // the open issues of lazyunity on GitHub; -1 until GitHub answers
 	// editorUpdates are the newer patches out for the installed Editors, as
 	// the last check found them.
 	editorUpdates []unitycli.EditorUpdate
@@ -159,7 +160,7 @@ func New(o Options) (*Model, error) {
 		cfg: o.Config, st: o.State, th: th, configDir: o.ConfigDir, version: o.Version,
 		cliStatus: o.CLI, env: o.Env, goos: o.GOOS, now: o.Now,
 		mode: parseScreenMode(o.Config.GUI.ScreenMode), missing: map[string]bool{},
-		exists: pathExists, scan: scanEditors,
+		exists: pathExists, scan: scanEditors, openIssues: -1,
 	}
 	if o.Client != nil { // a nil *Client in the interface would not be nil
 		m.cli = o.Client

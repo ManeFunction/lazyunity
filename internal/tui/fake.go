@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -363,6 +364,9 @@ func (h demoHost) LatestOpenUPM(_ context.Context, src config.OpenUPM) (string, 
 	}
 	return o.Version, nil
 }
+
+// OpenIssues does not ask GitHub: the row keeps its plain text.
+func (h demoHost) OpenIssues(context.Context) (int, error) { return 0, errors.New("fake mode") }
 
 func (h demoHost) StartEditor(string, string, string) error { return nil }
 

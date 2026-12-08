@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -84,6 +85,7 @@ type hostRecorder struct {
 	openupm       string                          // the OpenUPM CLI found, if any
 	openupmLatest string                          // what LatestOpenUPM answers
 	verifiedCLI   string                          // what LatestVerifiedCLI answers; empty: the CDN could not tell
+	openIssues    int                             // what OpenIssues answers; negative: GitHub could not tell
 	git           *memGit                         // the git Git answers; nil: git is not installed
 	notes         map[string][]releasenotes.Block // what ReleaseNotes finds, by version
 	notesAsked    [][2]string                     // the versions asked for: from (or ""), then to
@@ -161,6 +163,13 @@ func (h *hostRecorder) LatestOpenUPM(context.Context, config.OpenUPM) (string, e
 
 func (h *hostRecorder) LatestVerifiedCLI(context.Context) (unitycli.Version, bool) {
 	return unitycli.ParseVersion(h.verifiedCLI)
+}
+
+func (h *hostRecorder) OpenIssues(context.Context) (int, error) {
+	if h.openIssues < 0 {
+		return 0, errors.New("offline")
+	}
+	return h.openIssues, nil
 }
 
 func (h *hostRecorder) AddPackages(_ context.Context, exe, dir string, packages []string) error {

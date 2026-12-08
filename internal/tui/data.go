@@ -158,12 +158,13 @@ const (
 	srcReleases                         // the Releases tab, once it was opened
 	srcVerifiedCLI                      // the newest verified Unity CLI, from Unity's CDN
 	srcEditorUpdates                    // the newer patches of the installed Editors
+	srcIssues                           // how many issues of lazyunity are open, from GitHub
 
 	// srcCLI is what comes from the Unity CLI; it is all loaded again once the
 	// CLI becomes usable.
 	srcCLI = srcProjects | srcEditors | srcAuth | srcInstallPath | srcCLIUpdate | srcEditorUpdates
 	// srcAll is everything.
-	srcAll = srcCLI | srcDisk | srcOpenUPM | srcReleases | srcVerifiedCLI
+	srcAll = srcCLI | srcDisk | srcOpenUPM | srcReleases | srcVerifiedCLI | srcIssues
 )
 
 // reload loads the sources in s again.
@@ -182,6 +183,7 @@ func (m *Model) reload(s source) tea.Cmd {
 		{srcReleases, func() tea.Cmd { return m.releasesTab.refresh(m) }},
 		{srcVerifiedCLI, m.latestVerifiedCmd},
 		{srcEditorUpdates, m.checkEditorUpdatesCmd},
+		{srcIssues, m.openIssuesCmd},
 	}
 	var cmds []tea.Cmd
 	for _, l := range loads {
@@ -252,6 +254,12 @@ func (m *Model) handleData(msg tea.Msg) tea.Cmd {
 	case verifiedCLIMsg:
 		if msg.ok {
 			m.cliVerified = msg.v
+			m.refreshTools()
+		}
+	case openIssuesMsg:
+		// offline or rate limited: the row keeps its plain text
+		if msg.err == nil {
+			m.openIssues = msg.n
 			m.refreshTools()
 		}
 	case installPathMsg:

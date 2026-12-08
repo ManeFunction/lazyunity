@@ -242,8 +242,8 @@ func TestForcedSafeMode(t *testing.T) {
 	}
 	opened := &recorder(m).urls
 	runToolRow(m, "issues")
-	if len(*opened) != 1 || (*opened)[0] != issuesURL {
-		t.Errorf("Report an issue opens the issues page: %v", *opened)
+	if len(*opened) != 1 || (*opened)[0] != newIssueURL {
+		t.Errorf("Report issue opens a new issue: %v", *opened)
 	}
 	if row := cliRowOf(m); row.status != "safe mode · 1.0.3 · enter for options" || row.tone != toneBad {
 		t.Errorf("row: %+v", row)

@@ -10,6 +10,7 @@ import (
 
 	"github.com/ManeFunction/lazyunity/internal/config"
 	"github.com/ManeFunction/lazyunity/internal/gitsetup"
+	"github.com/ManeFunction/lazyunity/internal/issues"
 	"github.com/ManeFunction/lazyunity/internal/launch"
 	"github.com/ManeFunction/lazyunity/internal/openupm"
 	"github.com/ManeFunction/lazyunity/internal/releasenotes"
@@ -36,6 +37,8 @@ type host interface {
 	// LatestVerifiedCLI asks Unity's CDN for the newest Unity CLI release in
 	// the verified range; ok is false when it could not tell.
 	LatestVerifiedCLI(ctx context.Context) (v unitycli.Version, ok bool)
+	// OpenIssues asks GitHub how many issues of lazyunity are open.
+	OpenIssues(ctx context.Context) (int, error)
 	// AddPackages adds packages to the project in dir with the OpenUPM CLI.
 	AddPackages(ctx context.Context, exe, dir string, packages []string) error
 	// RemovePackages removes packages from the project in dir with the OpenUPM CLI.
@@ -102,6 +105,10 @@ func (h machine) FindOpenUPM(ctx context.Context) (string, string) {
 
 func (h machine) LatestVerifiedCLI(ctx context.Context) (unitycli.Version, bool) {
 	return unitycli.LatestVerified(ctx, nil)
+}
+
+func (h machine) OpenIssues(ctx context.Context) (int, error) {
+	return issues.CountOpen(ctx, nil, "", issues.Repo)
 }
 
 func (h machine) LatestOpenUPM(ctx context.Context, src config.OpenUPM) (string, error) {

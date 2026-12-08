@@ -39,8 +39,9 @@ lazyunity is a thin, fast front end for the official [Unity CLI](https://docs.un
 │                                                             ││OpenUPM CLI              ready · 5.0.8                                       │
 │                                                             ││ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ ╌ │
 │                                                             ││About                    lazyunity 0.2.0 · by Mane Function                  │
+│                                                             ││Report issue             Unresolved issues: 3 · enter to open                │
 │                                                             ││Donate                   support lazyunity on GitHub Sponsors · enter to open│
-╰──────────────────────────────────────────────────────1 of 7─╯╰──────────────────────────────────────────────────────────────────────1 of 9─╯
+╰──────────────────────────────────────────────────────1 of 7─╯╰─────────────────────────────────────────────────────────────────────1 of 10─╯
 ╭─Tasks──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ ⠙ Installing 6000.7.0b8 + Web Build Support   [■■■■■■■■■■■■················]  42% download · Downloading Web Build Support                 │
 │ ○ Installing iOS Build Support for 6000.6.8f1 queued                                                                                       │
