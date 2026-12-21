@@ -6,8 +6,8 @@ If a Unity CLI update changes anything listed here, lazyunity may break. Check t
 | | Version |
 |---|---|
 | lazyunity | **0.2.0**, plus the unreleased changes in `CHANGELOG.md` |
-| Unity CLI it was checked against | **1.3** |
-| Verified range | **1.0 – 1.3** (`MinVersion` 1.0.0 to `MaxLine` 1.3, in `internal/unitycli/version.go`) |
+| Unity CLI it was checked against | **1.4** |
+| Verified range | **1.0 – 1.4** (`MinVersion` 1.0.0 to `MaxLine` 1.4, in `internal/unitycli/version.go`) |
 
 All calls live in `internal/unitycli`. No other package runs `unity`.
 
@@ -176,7 +176,7 @@ lazyunity calls no CLI command here. It runs Unity's official installer:
 
 The CLI is looked for in `~/.unity/bin/unity[.exe]`, then on `PATH` (`locate.go`).
 
-## Known quirks in CLI 1.0 – 1.3
+## Known quirks in CLI 1.0 – 1.4
 
 These are things lazyunity works around. A CLI update may fix them, and then lazyunity's workaround may break.
 
@@ -191,6 +191,7 @@ These are things lazyunity works around. A CLI update may fix them, and then laz
 | `projects info` takes ~1 s, while `projects --all` takes ~20 ms | Info is loaded only on demand |
 | The CDN has no list of CLI versions (`index.json` and the like return 404) | Patch numbers are probed one by one (`LatestVerified`) |
 | `editors upgrade` installs without letting the user pick modules, and reports a `target` that may already be installed | Only its `--dry-run` is used, to learn the newest patch; a target that is installed is not offered |
+| `projects create --path` is deprecated in 1.4 in favour of `--output-dir`, and returns a warning in `warnings[]` | `--path` is kept in 0.2.0, as it still works and the older CLIs in the range may not know `--output-dir`. The next lazyunity version moves to `--output-dir` |
 | The `--rollback` flag cannot be dry-run | Nothing to work around; it is only offered as a choice in the menu |
 
 ## How to check a new CLI version

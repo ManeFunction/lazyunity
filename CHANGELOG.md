@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [0.2.0] - preparing for release
 
 New OpenUPM package manager, git helpers and Unity YAML merge tool support.
-Verified on Unity CLI 1.0 - 1.3
+Verified on Unity CLI 1.0 - 1.4
 
 ### Added
 
@@ -50,7 +50,9 @@ Verified on Unity CLI 1.0 - 1.3
 - "Show the license status" in the Tools tab gives the licensing client's real size: about 10 MB to download and 25 MB on disk, instead of "about 110 MB".
 - Updating an Editor to the newest patch of its release line moved from `u` to `U` (`keybinding.editors.upgrade`).
 - `keybinding.projects.addPackage` (`ctrl+a`) is now `keybinding.projects.packages` (`P`), which opens the OpenUPM packages popup: a `config.yml` that rebinds the old name needs the new one.
-- lazyunity is verified with Unity CLI 1.0 – 1.3, instead of 1.0 only: 1.1, 1.2 and 1.3 changed none of the commands, flags or output fields it uses. A 1.1, 1.2 or 1.3 CLI shows as `ready` instead of `not verified`, and the Unity CLI row offers updates up to the newest 1.3 release.
+- lazyunity is verified with Unity CLI 1.0 – 1.4, instead of 1.0 only: 1.1, 1.2, 1.3 and 1.4 changed none of the commands, flags or output fields it uses. A 1.1, 1.2, 1.3 or 1.4 CLI shows as `ready` instead of `not verified`, and the Unity CLI row offers updates up to the newest 1.4 release.
+
+  CLI 1.4 deprecates `projects create --path` in favour of `--output-dir`. `--path` still works, so the new project wizard keeps using it in this release, to stay compatible with CLI 1.0 – 1.3. The next lazyunity version moves to `--output-dir`.
 - The `openupm` block of the config template offers the official openupm-cli repository (`master`) as a sample, instead of recommending the ManeFunction fork: its fixes were merged upstream in [openupm/openupm-cli#430](https://github.com/openupm/openupm-cli/pull/430).
 - `o` on the Releases tab still opens the release page in the browser; its action is now `keybinding.releases.page`. A `config.yml` that rebinds `keybinding.releases.notes` now rebinds the popup.
 - Cleaning the download cache moved from `C` to `ctrl+x` everywhere in the Editors panel (`keybinding.editors.cleanCache`, `keybinding.modules.cleanCache`, `keybinding.releases.cleanCache`), as `C` on the Releases tab now compiles the release line's changes.
