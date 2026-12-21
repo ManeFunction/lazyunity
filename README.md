@@ -9,7 +9,8 @@ brew install manefunction/tap/lazyunity
 ```
 winget install ManeFunction.lazyunity
 ```
-⚠️ WinGet has been stuck in the initial approval process for three weeks already. In the meantime, please use Scoop on Windows:
+> [!NOTE]
+> WinGet has been stuck in the initial approval process for three weeks already. In the meantime, please use Scoop on Windows:
 ```
 scoop bucket add manefunction https://github.com/ManeFunction/scoop-bucket && scoop install manefunction/lazyunity
 ```
@@ -269,7 +270,7 @@ Thanks to the whole [lazygit](https://github.com/jesseduffield/lazygit) team for
 
 ## Author
 
-lazyunity is made by Ilia Petrov-Komotskii ([Mane Function](https://github.com/ManeFunction)). If it saves you time, you can [support it on GitHub Sponsors](https://github.com/sponsors/ManeFunction).
+`lazyunity` is made by Ilia Petrov-Komotskii ([Mane Function](https://github.com/ManeFunction)). If it saves you time, you can [support it on GitHub Sponsors](https://github.com/sponsors/ManeFunction).
 
 ## Repository info
 
