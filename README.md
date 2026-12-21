@@ -9,10 +9,10 @@ brew install manefunction/tap/lazyunity
 ```
 winget install ManeFunction.lazyunity
 ```
+⚠️ WinGet has been stuck in the initial approval process for three weeks already. In the meantime, please use Scoop on Windows:
 ```
 scoop bucket add manefunction https://github.com/ManeFunction/scoop-bucket && scoop install manefunction/lazyunity
 ```
-
 
 lazyunity is a thin, fast front end for the official [Unity CLI](https://docs.unity.com/en-us/unity-cli). Every change goes through the CLI, so lazyunity shares the Hub's project list and install location. Editors you open from it start **signed in**, without the Hub running.
 
