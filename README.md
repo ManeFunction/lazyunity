@@ -1,7 +1,7 @@
 # lazyunity
 
 A lazygit-style terminal interface for Unity projects and Editors, born of an urge to get rid of the slow, bloated, half-a-gig official Unity Hub.
-It replaces the Hub: you don't need to install the Hub at all.
+And it actually replaces the Hub, so **you don't need to install it at all.**
 
 ```
 brew install manefunction/tap/lazyunity
@@ -10,12 +10,12 @@ brew install manefunction/tap/lazyunity
 winget install ManeFunction.lazyunity
 ```
 > [!NOTE]
-> WinGet has been stuck in the initial approval process for three weeks already. In the meantime, please use Scoop on Windows:
+> WinGet has been stuck in the initial approval process for three weeks already, so for now, please use Scoop on Windows:
 ```
 scoop bucket add manefunction https://github.com/ManeFunction/scoop-bucket && scoop install manefunction/lazyunity
 ```
 
-lazyunity is a thin, fast front end for the official [Unity CLI](https://docs.unity.com/en-us/unity-cli). Every change goes through the CLI, so lazyunity shares the Hub's project list and install location. Editors you open from it start **signed in**, without the Hub running.
+Basically, lazyunity is a thin and fast front end for the official [Unity CLI](https://docs.unity.com/en-us/unity-cli). Every change goes through the CLI, so you have the same project list and the same install location as in the Hub, and the Editors you open from it start **signed in**, without the Hub running.
 
 ![](https://raw.githubusercontent.com/wiki/ManeFunction/lazyunity/main-ui.png)
 
@@ -53,16 +53,16 @@ Open: <enter> | Version: v | Platform: p | Pin: f | New: n | Add: a | Remove: d 
 </details>
 
 > [!IMPORTANT]
-> If something breaks after a Unity CLI update, run `lazyunity --safe` to start in safe mode and roll the Unity CLI back to a supported version.
+> lazyunity depends on the Unity CLI, so an update of the CLI can break it. If that happens, run `lazyunity --safe` to start in safe mode, and roll the Unity CLI back to a supported version from there.
 
 ## Requirements
 
-- The compatible version of Unity CLI. If it is missing, lazyunity offers to install it with Unity's official installer (Tools tab, `[3]`). [docs/UnityCLI.md](docs/UnityCLI.md) lists every CLI command, flag and output field lazyunity relies on.
-- Linux, macOS or Windows. A terminal with colours and, ideally, mouse support.
+- A compatible version of the Unity CLI. If you don't have it, that's fine, lazyunity will offer to install it with Unity's official installer (Tools tab, `[3]`). And if you want to know what exactly I use from it, [docs/UnityCLI.md](docs/UnityCLI.md) lists every CLI command, flag and output field lazyunity relies on.
+- Linux, macOS or Windows, and a terminal with colours and, ideally, mouse support.
 
 ## Installation
 
-Install **lazyunity** with `brew`, `scoop` or `winget` if you can: they also keep it up to date.
+If you can, install **lazyunity** with `brew`, `scoop` or `winget`, because they also keep it up to date.
 
 1) **brew (Recommended for Mac and Linux users)**
     - Run `brew tap manefunction/tap && brew trust manefunction/tap` in your terminal to add my tap (app source), if you haven't already.
@@ -77,7 +77,7 @@ Install **lazyunity** with `brew`, `scoop` or `winget` if you can: they also kee
     - That's it: run `lazyunity` from any folder.
 3) **WinGet (built into Windows 10 and 11)**
     - Run `winget install ManeFunction.lazyunity` in PowerShell or cmd. Microsoft reviews every new version before
-      WinGet shows it, so WinGet can be a few days behind the other options.
+      WinGet shows it, so it can be a few days behind the other options.
     - Verify the installation with `lazyunity --version` in a new terminal window.
     - That's it: run `lazyunity` from any folder.
     - Update it with `winget upgrade ManeFunction.lazyunity`.
@@ -85,13 +85,13 @@ Install **lazyunity** with `brew`, `scoop` or `winget` if you can: they also kee
     - Run `go install github.com/ManeFunction/lazyunity/cmd/lazyunity@latest`. It needs Go 1.27.3 or newer and
       puts the app into `$(go env GOPATH)/bin`, which should be on your `PATH`.
     - Verify the installation with `lazyunity --version`.
-    - Tools, like `gup` can keep your go apps installed that way updated.
+    - Go doesn't update apps installed that way, but tools like `gup` can do it for you.
 5) **Ready-to-use binaries (manual installation)**
     - Download the archive for your system from the [GitHub Releases](https://github.com/ManeFunction/lazyunity/releases)
       page: `darwin` is macOS, `arm64` is Apple Silicon and Windows on ARM, `amd64` is Intel and AMD.
     - Unpack it and put `lazyunity` (`lazyunity.exe` on Windows) into a folder on your `PATH`.
-    - The binaries are not code-signed. On macOS, run `xattr -d com.apple.quarantine lazyunity` once,
-      or macOS blocks the downloaded binary.
+    - The binaries are not code-signed, so on macOS you need to run `xattr -d com.apple.quarantine lazyunity` once,
+      otherwise macOS blocks the downloaded binary.
     - Verify the installation with `lazyunity --version`.
 6) **From source (for advanced users)**
     - Clone the repository or download the source code from GitHub.
@@ -102,18 +102,18 @@ Install **lazyunity** with `brew`, `scoop` or `winget` if you can: they also kee
 
 | Panel | What it shows |
 |---|---|
-| **[1] Projects** | Your projects with the base information about them. |
+| **[1] Projects** | Your projects, with the basic information about each of them. |
 | **[2] Editors** | **Installed Editors** with their platforms, and **Releases** you can install. `enter` on an Editor shows its modules. |
-| **[3] Tools** | Tools and configs |
-| **Tasks** (bottom) | Progress of installs. The frame shows up **only while something installs**. Tasks run one at a time, but you can queue. |
+| **[3] Tools** | The Unity CLI, your account and license, folders, the config file and other tools. |
+| **Tasks** (bottom) | Progress of installs. You see this frame **only while something installs**. Tasks run one at a time, but you can queue them. |
 
-`+` and `_` switch the screen mode: **full** (every panel), **projects** (only Projects) and **editors** (Editors and Tools). Jumping to a panel that is not on screen (`1`, `2`, `3`) switches to the mode that shows it.
+`+` and `_` switch the screen mode: **full** (every panel), **projects** (only Projects) and **editors** (Editors and Tools). If you jump to a panel that is not on screen (`1`, `2`, `3`), lazyunity switches to the mode that shows it.
 
-A new Unity version or platform for a project applies the next time you open it. Until then the change shows in yellow, as `6000.6.8f1→2022.3.62f1` or `Linux→Android`.
+When you change the Unity version or the platform of a project, nothing happens to the project right away, the change applies the next time you open it. Until then you see it in yellow, as `6000.6.8f1→2022.3.62f1` or `Linux→Android`.
 
 ## Keys
 
-Everything follows lazygit where lazygit has an equivalent. `?` shows the keys that work right now, and filters them as you type. You can rebind keys in `config.yml`.
+If lazygit has a key for something, lazyunity uses the same one, so if you are a lazygit user, you already know most of them. And you don't need to learn the tables below: `?` shows the keys that work right now, and filters them as you type. You can also rebind the keys in `config.yml`.
 
 **Everywhere**
 
@@ -189,13 +189,13 @@ Everything follows lazygit where lazygit has an equivalent. `?` shows the keys t
 | `C` | all changes of the release line up to this version, compiled: the `.0f1` and every patch after it, each change once, under its kind; a patch's changes are tagged with it, and a package updated several times is one line, from its first version to its last |
 | `o` | release page, in the browser |
 
-In a release notes popup, `/` filters the notes (only the matching entries stay, under their headings), `o` opens the release page, and `esc` clears the filter, then closes.
+In a release notes popup, `/` filters the notes (only the matching entries stay, under their headings), `o` opens the release page, and `esc` clears the filter first, and then closes the popup.
 
-**Anywhere in the Editors panel**: `ctrl+x` cleans the download cache: installers and partial downloads of interrupted installs. It shows the size and asks first, and it doesn't run while a task runs.
+**Anywhere in the Editors panel**: `ctrl+x` cleans the download cache, which is the installers and partial downloads left by interrupted installs. It shows you the size and asks first, and it doesn't work while a task is running.
 
 ## Configuration
 
-`config.yml` lives in the same place as lazygit's config:
+`config.yml` lives where lazygit users would expect it, in the same place as lazygit's own config:
 
 | Platform | Path |
 | --- | --- |
@@ -205,27 +205,25 @@ In a release notes popup, `/` filters the notes (only the matching entries stay,
 | Any, with `$XDG_CONFIG_HOME` set | `$XDG_CONFIG_HOME/lazyunity/` |
 | Any, with `--config-dir` or `$LAZYUNITY_CONFIG_DIR` | that directory |
 
-lazyunity only reads `config.yml`; what the interface remembers (pending choices, sort order) goes to `state.yml` next to it.
-
-The first time you open `config.yml` from the Tools tab, lazyunity fills it with every setting, keybindings included, commented out and set to the default.
+You don't need to write it from scratch. The first time you open `config.yml` from the Tools tab, lazyunity fills it with every setting (keybindings included), commented out and set to the default. After that lazyunity only reads it, and everything the interface has to remember (pending choices, sort order) goes to `state.yml` next to it.
 
 ## OpenUPM
 
-lazyunity can add [OpenUPM](https://openupm.com) packages to your projects through [openupm-cli](https://github.com/openupm/openupm-cli).
+lazyunity can also manage [OpenUPM](https://openupm.com) packages in your projects, through [openupm-cli](https://github.com/openupm/openupm-cli). It's optional, everything else works without it.
 
-- **Installing the CLI.** The **OpenUPM CLI** row of the Tools tab installs it with npm, which needs Node.js. By default you get the official release from the npm registry. With `openupm.repo` set in `config.yml`, lazyunity clones and builds that repository (the official one or a fork) instead, which also needs git.
-- **Updates.** Like the Unity CLI row, the row says `ready · <version>` for the npm release and `update available: <version>` once a newer one is out. A build from a repository reads `<version> · from <repo>@<branch> #<commit>`, and the row offers an update whenever the branch has newer commits, even when the version did not change.
-- **Packages.** `P` in Projects opens the project's OpenUPM packages with some recommended packages, that can be removed with a config.
-- **Adding any package.** The field at the bottom of the list (`tab`, or `down` past the last package) takes a package name, such as `com.example.package` or `com.example.package@1.2.0`. `enter` looks it up in the OpenUPM registry.
-- **New projects.** With the CLI installed, `n` (new project) ends with a step with the same list. lazyunity adds the ticked packages before the Editor opens.
-- **Your own packages.** `openupm.packages` in `config.yml` adds packages to the list, in their own group, optionally pinned to a version:
+- **Installing the CLI.** The **OpenUPM CLI** row of the Tools tab installs it with npm, which needs Node.js. By default you get the official release from the npm registry. But if you set `openupm.repo` in `config.yml`, lazyunity clones and builds that repository instead (the official one or a fork), and for that you also need git.
+- **Updates.** It works like the Unity CLI row: `ready · <version>` for the npm release, and `update available: <version>` once a newer one is out. A build from a repository shows as `<version> · from <repo>@<branch> #<commit>`, and there you get an update whenever the branch has newer commits, even if the version did not change.
+- **Packages.** `P` in Projects opens the project's OpenUPM packages, together with some packages I recommend. If you don't want to see my recommendations, you can hide them in the config.
+- **Adding any package.** Go to the field at the bottom of the list (`tab`, or `down` past the last package) and type a package name, for example `com.example.package` or `com.example.package@1.2.0`. `enter` looks it up in the OpenUPM registry.
+- **New projects.** With the CLI installed, you get the same list as the last step of `n` (new project), and lazyunity adds the ticked packages before the Editor opens.
+- **Your own packages.** If you use the same packages again and again, add them to `openupm.packages` in `config.yml`, and they will be in the list, in their own group. You can also pin them to a version:
 
   ```yaml
   openupm:
     packages: [com.example.package, com.example.other@1.2.3]
   ```
 
-**Where the CLI comes from**: the `openupm` block of `config.yml` sets it.
+**Where the CLI comes from** is up to you, it's the `openupm` block of `config.yml`:
 
 ```yaml
 # openupm:                   # commented out: the Tools tab installs the official npm release
@@ -235,7 +233,7 @@ lazyunity can add [OpenUPM](https://openupm.com) packages to your projects throu
 
 ## Git
 
-`g` on a project opens **Git tools**. They need `git` on the `PATH`. If the project is in no repository, the popup offers `git init` in the project folder first and keeps the other items locked until then.
+A Unity project needs some setup before it works well with git, and **Git tools** (`g` on a project) do it for you. You need `git` on the `PATH`. If the project is not in a repository yet, the popup offers `git init` in the project folder first, and the other items stay locked until you do it.
 
 1. **Add .gitignore** (`1`) writes a `.gitignore` into the project folder. It is based on GitHub's [Unity.gitignore](https://github.com/github/gitignore/blob/main/Unity.gitignore) plus the IDE and OS templates.
 2. **Add .gitattributes** (`2`) writes a `.gitattributes` into the repository root:
@@ -245,24 +243,24 @@ lazyunity can add [OpenUPM](https://openupm.com) packages to your projects throu
 3. **Enable / Disable YAML merge tool** (`3`) sets up Unity's [smart merge](https://docs.unity.com/en-us/engine/current/manual/get-started/project-configuration/version-control/smart-merge) (`UnityYAMLMerge`), taken from the Editor the project uses:
    - **A merge driver**: git merge, rebase and pull merge scenes, prefabs and other Unity YAML files with it, without opening any window. When conflicts are left, or the Editor is gone, git writes its usual conflict markers and marks the file conflicted.
    - **A merge tool**: `git mergetool` (or `git mergetool -t unityyamlmerge` when you already have another merge tool) merges what it can and opens a fallback tool from Unity's `mergespecfile.txt` for the rest.
-   - The settings go into the repository's own `.git/config`, never your global one. The lines that send Unity files to the driver go at the end of `.gitattributes`, between `# >>> lazyunity` and `# <<< lazyunity` comments. Disabling removes both.
-   - When the project moves to another Unity version, lazyunity points the merge driver and tool at the new Editor the next time it lists the projects.
-   - Commit `.gitattributes`, so git sends Unity files to the driver for your teammates too. Git never runs commands from a repository, so each teammate enables the tool once in their clone.
+   - The settings go into the repository's own `.git/config`, never your global one. The lines that send Unity files to the driver go at the end of `.gitattributes`, between `# >>> lazyunity` and `# <<< lazyunity` comments. If you disable the tool, both the settings and the lines are removed.
+   - When you move the project to another Unity version, you don't need to set it up again: lazyunity points the merge driver and tool at the new Editor the next time it lists the projects.
+   - **Commit `.gitattributes`**, so git sends Unity files to the driver for your teammates too. But git never runs commands from a repository, so each teammate still has to enable the tool once in their own clone.
 
-When a file is already there, items 1 and 2 ask whether to add only the lines it lacks (`enter`) or replace it (`r`). Lines added to a `.gitattributes` go before your own rules, after its leading comments, so that your rules still win; a pattern the file already sets is left alone.
+If you already have one of these files, items 1 and 2 ask whether to add only the missing lines (`enter`) or replace the whole file (`r`). Lines added to a `.gitattributes` go before your own rules (after the leading comments), so your rules still win, and a pattern the file already sets is left alone.
 
-**New projects.** With git installed, `n` (new project) has a git step with four checkboxes: **Initialize a git repository** and the three items above, which stay locked while the first is unticked. If the new project's folder is already inside a repository, the first box starts unticked and the files go into that repository.
+**New projects.** With git installed, `n` (new project) has a git step with four checkboxes: **Initialize a git repository** and the three items above, which stay locked while the first one is unticked. But if the new project's folder is already inside a repository, the first box starts unticked, and the files go into that repository.
 
 ## Safety
 
-- lazyunity asks before it installs, removes or deletes anything. Deleting a project's folder asks twice, and lazyunity refuses to delete the home folder or anything that is not a Unity project.
-- Quitting during a task asks first.
-- lazyunity never writes the Hub's files itself. It asks the CLI.
+- lazyunity asks before it installs, removes or deletes anything. For a project's folder it asks twice, and it refuses to delete your home folder or anything that is not a Unity project.
+- If you quit while a task is running, it also asks first.
+- lazyunity never writes the Hub's files itself, it always asks the CLI to do it.
 
 ## Notes
 
-- Editors older than 2019.1, and any Editor when the CLI is missing, open directly. That works, but the Editor starts signed out.
-- To move a project to Unity 6.7 or later, lazyunity runs `unity projects upgrade`, because `unity open` refuses to upgrade it.
+- Editors older than 2019.1 open directly, without the CLI, and so does any Editor if the CLI is missing. That works, but the Editor starts signed out.
+- To move a project to Unity 6.7 or later, lazyunity runs `unity projects upgrade`, because `unity open` refuses to do that.
 
 ## Special thanks
 
