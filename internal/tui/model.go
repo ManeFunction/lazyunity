@@ -136,6 +136,9 @@ type Model struct {
 	next   Next
 	// configPending is a config edited while a task ran, applied by a restart from the Tools tab.
 	configPending bool
+	// selfPending is an update of lazyunity that ended while a task ran: the
+	// next restart starts the new version.
+	selfPending bool
 	// onFocus is the message to handle once the terminal is focused again,
 	// such as the end of an edit in an editor that runs on its own.
 	onFocus tea.Msg

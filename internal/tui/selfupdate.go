@@ -28,8 +28,13 @@ func (m *Model) latestSelfCmd() tea.Cmd {
 	}
 }
 
-// aboutRow shows the version of lazyunity, and updates it when a newer one is out.
+// aboutRow shows the version of lazyunity, and updates it when a newer one is
+// out, or restarts it once it was updated.
 func (m *Model) aboutRow() toolRow {
+	if m.selfPending {
+		return toolRow{id: "about", label: "About", tone: toneWarn, status: "updated · enter to restart in the new version",
+			run: func(m *Model) tea.Cmd { return m.askRelaunch("start the new version") }}
+	}
 	if m.selfUpdate != "" {
 		return toolRow{id: "about", label: "About", tone: toneWarn,
 			status: m.version + " · update available: " + m.selfUpdate + " · enter to update",
@@ -91,7 +96,8 @@ func (m *Model) verifySelfUpdate(v string) tea.ExecCallback {
 	}
 }
 
-// onSelfUpdated quits for main to start the new version.
+// onSelfUpdated relaunches lazyunity in the new version. A task may have
+// started while the new version was checked: then the About row restarts it.
 func (m *Model) onSelfUpdated(msg selfUpdatedMsg) {
 	switch {
 	case errors.Is(msg.err, selfupdate.ErrNotYet):
@@ -99,7 +105,12 @@ func (m *Model) onSelfUpdated(msg selfUpdatedMsg) {
 	case msg.err != nil:
 		m.toastf(toastError, "lazyunity was not updated: %v", msg.err)
 	default:
-		m.next = Next{Exec: m.host.Self().Exe}
-		m.quit = true
+		m.selfPending = true
+		if m.busy() {
+			m.refreshTools()
+			m.toastf(toastInfo, "lazyunity is updated: restart from Tools › About to use the new version")
+			return
+		}
+		m.relaunch()
 	}
 }

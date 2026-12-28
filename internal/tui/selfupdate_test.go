@@ -111,3 +111,21 @@ func TestSelfUpdateWaitsForTasks(t *testing.T) {
 		t.Error("no update while a task runs")
 	}
 }
+
+func TestSelfUpdateEndsWhileATaskRuns(t *testing.T) {
+	m := withSelfUpdate(t, selfupdate.Homebrew)
+	m.tasks = []*task{{title: "Installing", status: taskRunning}}
+	m.Update(selfUpdatedMsg{})
+	if m.quit || !strings.Contains(m.aboutRow().status, "enter to restart") {
+		t.Fatalf("a task that started meanwhile goes on: quit=%v, %q", m.quit, m.aboutRow().status)
+	}
+	runToolRow(m, "about")
+	if m.quit || len(m.popups) != 1 || !strings.Contains(screenText(m), "cancels it") {
+		t.Fatalf("restarting over a task should be confirmed:\n%s", screenText(m))
+	}
+	m.popups, m.tasks = nil, nil
+	runToolRow(m, "about")
+	if !m.quit || m.Next().Exec != "/bin/lazyunity" {
+		t.Errorf("once idle, enter starts the new version: quit=%v, %+v", m.quit, m.Next())
+	}
+}

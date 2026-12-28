@@ -302,19 +302,24 @@ func (m *Model) configLoads() bool {
 	return err == nil
 }
 
-// restartForConfig applies a config changed while a task ran, asking first
-// when a task would still be cancelled by it.
+// restartForConfig applies a config changed while a task ran.
 func (m *Model) restartForConfig() tea.Cmd {
 	if !m.configLoads() {
 		return nil
 	}
+	return m.askRelaunch("apply the config")
+}
+
+// askRelaunch restarts lazyunity to do what to says, asking first when a task
+// would be cancelled by it.
+func (m *Model) askRelaunch(to string) tea.Cmd {
 	if m.refuseWhileKept("restarting") {
 		return nil
 	}
 	if m.busy() {
 		m.push(&confirmPopup{
 			title: "Restart", yes: "Restart", danger: true,
-			message: "A task is still running. Restarting to apply the config cancels it.",
+			message: "A task is still running. Restarting to " + to + " cancels it.",
 			onYes: func(m *Model) tea.Cmd {
 				m.cancelTasks()
 				m.relaunch()
@@ -327,9 +332,13 @@ func (m *Model) restartForConfig() tea.Cmd {
 	return nil
 }
 
-// relaunch quits for main to start lazyunity again with the config reloaded.
+// relaunch quits for main to start lazyunity again with the config reloaded,
+// in its new version when it was updated.
 func (m *Model) relaunch() {
 	m.next = Next{Restart: true}
+	if m.selfPending {
+		m.next = Next{Exec: m.host.Self().Exe}
+	}
 	m.quit = true
 }
 
