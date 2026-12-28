@@ -28,9 +28,10 @@ const Releases = "https://github.com/ManeFunction/lazyunity/releases"
 // release is "true" in the binaries GoReleaser builds: see .goreleaser.yaml.
 var release string
 
-// scripts is where install.sh and install.ps1 are. lazyunity.dev redirects
-// there; the app goes directly, to depend on one host less.
-var scripts = "https://raw.githubusercontent.com/ManeFunction/lazyunity/main"
+// scripts is where the tags of lazyunity are, with install.sh and install.ps1
+// in each. The app takes the script of the release it updates to, not main's,
+// which may be ahead of any release.
+var scripts = "https://raw.githubusercontent.com/ManeFunction/lazyunity"
 
 // ---- the newest release --------------------------------------------------------
 
@@ -299,7 +300,7 @@ func (in Install) Command(version string) *exec.Cmd {
 		if in.goos == "windows" {
 			file = "/install.ps1"
 		}
-		env = append(env, "LAZYUNITY_INSTALL_DIR="+in.dir(), "LAZYUNITY_SCRIPT="+scripts+file)
+		env = append(env, "LAZYUNITY_INSTALL_DIR="+in.dir(), "LAZYUNITY_SCRIPT="+scripts+"/v"+version+file)
 	}
 	var cmd *exec.Cmd
 	if in.goos == "windows" {

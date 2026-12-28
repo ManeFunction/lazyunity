@@ -157,6 +157,9 @@ func TestCommandOnUnix(t *testing.T) {
 		t.Skip("needs curl")
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1.2.3/install.sh" {
+			t.Errorf("the script of the release, not %s", r.URL.Path)
+		}
 		w.Write([]byte("echo \"$LAZYUNITY_INSTALL_DIR\" > \"$LAZYUNITY_INSTALL_DIR/script.log\"\n"))
 	}))
 	old := scripts
