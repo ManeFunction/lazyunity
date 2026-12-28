@@ -39,6 +39,7 @@ Verified on Unity CLI 1.0 - 1.4
 - `C` on an installed Editor that is more than 1 patch behind the newest (`keybinding.editors.compiled`) compiles every change up to the newest patch in the same way: each change once, under its kind, tagged with the patch that brought it.
 - `/` in a release notes popup filters the notes: only the matching entries stay, under their headings, with the matches marked. `esc` clears the filter.
 - A Report issue row in the Tools tab, between About and Donate. `enter` opens a new issue on lazyunity's GitHub, and the row also shows how many issues are open (`Unresolved issues: N`), as GitHub counts them at launch.
+- Install scripts, if you don't want to use a package manager: `curl -fsSL https://lazyunity.dev/install.sh | sh` on macOS and Linux, and `irm https://lazyunity.dev/install.ps1 | iex` in PowerShell on Windows. Run the same command again to update.
 
 ### Changed
 

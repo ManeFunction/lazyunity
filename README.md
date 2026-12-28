@@ -14,6 +14,14 @@ winget install ManeFunction.lazyunity
 ```
 scoop bucket add manefunction https://github.com/ManeFunction/scoop-bucket && scoop install manefunction/lazyunity
 ```
+Or without a package manager, on macOS and Linux:
+```
+curl -fsSL https://lazyunity.dev/install.sh | sh
+```
+and in PowerShell on Windows:
+```
+irm https://lazyunity.dev/install.ps1 | iex
+```
 
 Basically, lazyunity is a thin and fast front end for the official [Unity CLI](https://docs.unity.com/en-us/unity-cli). Every change goes through the CLI, so you have the same project list and the same install location as in the Hub, and the Editors you open from it start **signed in**, without the Hub running.
 
@@ -97,6 +105,18 @@ If you can, install **lazyunity** with `brew`, `scoop` or `winget`, because they
     - Clone the repository or download the source code from GitHub.
     - Go to the folder with the code in your Terminal and run `make build` (Go 1.27.3 or newer).
     - Run `bin/lazyunity --version` to verify the build.
+7) **curl (macOS and Linux, without a package manager)**
+    - Run `curl -fsSL https://lazyunity.dev/install.sh | sh` in your terminal. [The script](install.sh) downloads
+      the latest release, verifies its checksum and puts the app into `~/.local/bin`. If this folder is not on your
+      `PATH`, the script shows the line to add.
+    - Verify the installation with `lazyunity --version`.
+    - It doesn't update itself, so run the same command again to get a new version.
+8) **PowerShell (Windows, without a package manager)**
+    - Run `irm https://lazyunity.dev/install.ps1 | iex` in PowerShell. [The script](install.ps1) downloads the latest
+      release, verifies its checksum, puts the app into `%LOCALAPPDATA%\Programs\lazyunity` and adds this folder to
+      your `PATH`.
+    - Verify the installation with `lazyunity --version`.
+    - It doesn't update itself either, so run the same command again to get a new version.
 
 ## Layout
 
