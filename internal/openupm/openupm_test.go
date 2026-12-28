@@ -39,7 +39,7 @@ func TestInstallCommand(t *testing.T) {
 			t.Errorf("the repository never reaches the shell's command line: %q", a)
 		}
 	}
-	if win := InstallCommand("windows", config.Default().OpenUPM, ""); win.Args[0] != "powershell" {
+	if win := InstallCommand("windows", config.Default().OpenUPM, ""); win.Args[0] != "powershell.exe" {
 		t.Errorf("windows: %v", win.Args)
 	}
 	if runtime.GOOS != "windows" {

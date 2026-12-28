@@ -286,7 +286,7 @@ if ($now -eq $was) { throw "Scoop left $was in place" }`,
 	Script: {
 		describe: func(in Install, _ string) string { return "the install script, " + in.script() },
 		sh:       `f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL -o "$f" "$LAZYUNITY_SCRIPT" && sh "$f"`,
-		ps:       `Invoke-Expression (Invoke-RestMethod -UseBasicParsing $env:LAZYUNITY_SCRIPT)`,
+		ps:       `$ErrorActionPreference = 'Stop'; Invoke-Expression (Invoke-RestMethod -UseBasicParsing $env:LAZYUNITY_SCRIPT)`,
 		env: func(in Install, version string) []string {
 			return []string{"LAZYUNITY_INSTALL_DIR=" + in.dir(), "LAZYUNITY_SCRIPT=" + scripts + "/v" + version + "/" + in.script()}
 		},
@@ -314,31 +314,7 @@ func (in Install) Command(version string) (*exec.Cmd, error) {
 	if do == "" {
 		return nil, errors.New("lazyunity cannot update this install while it runs")
 	}
-	var cmd *exec.Cmd
-	if in.goos == "windows" {
-		cmd = exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
-			`$ErrorActionPreference = 'Stop'
-try { `+do+` } catch {
-  Write-Host ''
-  Write-Host "The update failed: $_"
-  Write-Host 'Press enter to return to lazyunity... ' -ForegroundColor Blue -NoNewline
-  Read-Host | Out-Null
-  exit 1
-}`)
-	} else {
-		cmd = exec.Command("/bin/sh", "-c", "(\n"+do+"\n)"+`
-status=$?
-if [ $status -ne 0 ]; then
-  echo
-  echo "The update failed (exit code $status)."
-  printf '\033[34mPress enter to return to lazyunity...\033[0m '
-  read _
-fi
-exit $status
-`)
-	}
-	cmd.Env = append(os.Environ(), r.env(in, version)...)
-	return cmd, nil
+	return launch.Script{Text: do, Env: r.env(in, version), Failed: "The update failed"}.Command(in.goos), nil
 }
 
 // StartAfterExit opens a console window that waits for this process to quit,

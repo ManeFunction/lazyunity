@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	"github.com/ManeFunction/lazyunity/internal/config"
+	"github.com/ManeFunction/lazyunity/internal/launch"
 )
 
 // Find looks for the OpenUPM CLI on the PATH, then in ~/.local/bin, where the
@@ -214,18 +215,19 @@ func LatestCommit(ctx context.Context, git, repo, ref string) (string, error) {
 // for Enter. When it builds from a repository and stamp is not empty, it
 // writes the commit it installed to the file stamp.
 func InstallCommand(goos string, src config.OpenUPM, stamp string) *exec.Cmd {
-	var cmd *exec.Cmd
-	if goos == "windows" {
-		cmd = exec.Command("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psScript)
-	} else {
-		cmd = exec.Command("/bin/sh", "-c", shScript)
-	}
 	repo, ref := "", ""
 	if !src.FromRegistry() {
 		repo, ref = strings.TrimSpace(src.Repo), strings.TrimSpace(src.Ref)
 	}
-	cmd.Env = append(os.Environ(), "LAZYUNITY_OPENUPM_REPO="+repo, "LAZYUNITY_OPENUPM_REF="+ref, "LAZYUNITY_OPENUPM_STAMP="+stamp)
-	return cmd
+	text := shScript
+	if goos == "windows" {
+		text = psScript
+	}
+	return launch.Script{
+		Text: text,
+		Env:  []string{"LAZYUNITY_OPENUPM_REPO=" + repo, "LAZYUNITY_OPENUPM_REF=" + ref, "LAZYUNITY_OPENUPM_STAMP=" + stamp},
+		Done: "OpenUPM CLI installed", Failed: "The install failed",
+	}.Command(goos)
 }
 
 // The install scripts take the repository and ref from the environment, so that
@@ -265,18 +267,9 @@ install() {
     git -C "$tmp/src" rev-parse HEAD > "$LAZYUNITY_OPENUPM_STAMP"
   fi
 }
-install
-status=$?
-echo
-if [ $status -eq 0 ]; then echo "OpenUPM CLI installed."; else echo "The install failed (exit code $status)."; fi
-printf '\033[34mPress enter to return to lazyunity...\033[0m '
-read _
-exit $status
-`
+install`
 
-const psScript = `$code = 0
-try {
-  $repo = $env:LAZYUNITY_OPENUPM_REPO
+const psScript = `  $repo = $env:LAZYUNITY_OPENUPM_REPO
   $ref = $env:LAZYUNITY_OPENUPM_REF
   function Run($exe, [string[]]$params) { & $exe @params; if ($LASTEXITCODE) { throw "$exe failed (exit code $LASTEXITCODE)" } }
   if (-not $repo) {
@@ -301,15 +294,4 @@ try {
         Set-Content -LiteralPath $env:LAZYUNITY_OPENUPM_STAMP -Value $commit -Encoding ascii
       }
     } finally { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }
-  }
-  Write-Host ''
-  Write-Host 'OpenUPM CLI installed.'
-} catch {
-  Write-Host ''
-  Write-Host "The install failed: $_"
-  $code = 1
-}
-Write-Host 'Press enter to return to lazyunity... ' -ForegroundColor Blue -NoNewline
-Read-Host | Out-Null
-exit $code
-`
+  }`

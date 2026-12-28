@@ -321,6 +321,31 @@ func TestShellCommandPrintsThePrompt(t *testing.T) {
 	}
 }
 
+// A script of lazyunity's own keeps its exit code, cleans up after itself, and
+// waits for Enter after a failure, or when it has something to say at the end.
+func TestScriptOnUnix(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("runs /bin/sh")
+	}
+	for _, c := range []struct {
+		name, text, done, want string
+		code                   int
+	}{
+		{name: "quiet success", text: "echo hi", want: "hi\n"},
+		{name: "success", text: "echo hi", done: "It's \"in\"", want: "hi\n\nIt's \"in\".\n" + returnPrompt},
+		{name: "failure", text: "trap 'echo cleaned' EXIT\nexit 3", done: "In", code: 3,
+			want: "cleaned\n\nIt failed (exit code 3).\n" + returnPrompt},
+		{name: "environment", text: `echo "$X"`, want: "$(id) \"\n"},
+	} {
+		cmd := Script{Text: c.text, Env: []string{`X=$(id) "`}, Done: c.done, Failed: "It failed"}.Command("linux")
+		cmd.Stdin = strings.NewReader("\n")
+		out, _ := cmd.Output()
+		if string(out) != c.want || cmd.ProcessState.ExitCode() != c.code {
+			t.Errorf("%s: exit code %d, %q, want %q", c.name, cmd.ProcessState.ExitCode(), out, c.want)
+		}
+	}
+}
+
 // cmd.exe gets the prompt in the line it parses: none of its special
 // characters may be in it.
 func TestReturnPromptIsSafeForCmd(t *testing.T) {

@@ -1,5 +1,6 @@
 // Package launch starts programs that must outlive lazyunity: a Unity Editor
-// opened directly, the file manager, a code editor.
+// opened directly, the file manager, a code editor. It also builds the commands
+// that run with the terminal handed over.
 package launch
 
 import (
@@ -126,7 +127,9 @@ func Edit(goos, tmpl, path, dir string, getenv func(string) string) (*exec.Cmd, 
 // part of the shell's code. cmd.exe expands even %VAR% before it parses the
 // line, so there it is written into the line and must stay free of the
 // characters cmd.exe reads (see TestReturnPromptIsSafeForCmd).
-const returnPrompt = "\x1b[34mPress enter to return to lazyunity...\x1b[0m "
+const returnPrompt = "\x1b[34m" + returnText + "\x1b[0m "
+
+const returnText = "Press enter to return to lazyunity..."
 
 const returnPromptVar = "LAZYUNITY_RETURN_PROMPT"
 
@@ -207,6 +210,64 @@ func EncodePowerShell(script string) string {
 	}
 	return base64.StdEncoding.EncodeToString(b)
 }
+
+// Script is a trusted script of lazyunity's own that runs with the terminal
+// handed over, for the user to follow it: /bin/sh on Unix, Windows PowerShell
+// on Windows, where it must throw to fail. Nothing from the outside may be
+// written into it: such values go in Env.
+type Script struct {
+	Text string
+	Env  []string
+	// Done and Failed are what the user reads at the end, such as "The update
+	// failed", without a period. After a failure the user has to press Enter,
+	// and after a success only when there is a Done.
+	Done, Failed string
+}
+
+// Command is the process that runs the script, and that exits with an error
+// when the script fails.
+func (s Script) Command(goos string) *exec.Cmd {
+	var cmd *exec.Cmd
+	if goos == "windows" {
+		cmd = exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand",
+			EncodePowerShell("$code = 0\ntry {\n"+s.Text+scriptEndPowerShell))
+	} else {
+		// a subshell: the script may exit, and clean up in a trap
+		cmd = exec.Command("/bin/sh", "-c", "(\n"+s.Text+scriptEndUnix)
+	}
+	cmd.Env = append(append(os.Environ(), s.Env...),
+		"LAZYUNITY_DONE="+s.Done, "LAZYUNITY_FAILED="+s.Failed, returnPromptVar+"="+returnPrompt)
+	return cmd
+}
+
+const scriptEndUnix = `
+)
+status=$?
+if [ $status -ne 0 ]; then
+  printf '\n%s (exit code %s).\n' "$LAZYUNITY_FAILED" "$status"
+elif [ -n "$LAZYUNITY_DONE" ]; then
+  printf '\n%s.\n' "$LAZYUNITY_DONE"
+else
+  exit 0
+fi
+printf '%s' "$` + returnPromptVar + `"
+read lazyunity_return
+exit $status
+`
+
+const scriptEndPowerShell = `
+  if ($env:LAZYUNITY_DONE) { Write-Host ''; Write-Host "$($env:LAZYUNITY_DONE)." }
+} catch {
+  $code = 1
+  Write-Host ''
+  Write-Host "$($env:LAZYUNITY_FAILED): $_"
+}
+if ($code -or $env:LAZYUNITY_DONE) {
+  Write-Host '` + returnText + ` ' -ForegroundColor Blue -NoNewline
+  Read-Host | Out-Null
+}
+exit $code
+`
 
 // Expand splits a command line into words and puts dir where {{dir}} is. The
 // substitution happens after the splitting, so a folder with spaces in its name
