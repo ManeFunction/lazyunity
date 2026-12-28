@@ -193,13 +193,13 @@ func cmdShell(text string) *exec.Cmd {
 // touches it, and the prompt comes from the environment, as on Unix.
 func powerShell(shell, text string) *exec.Cmd {
 	script := text + "\n" + `Write-Host ''; [Console]::Write($env:` + returnPromptVar + `); [void][Console]::ReadLine()`
-	cmd := exec.Command(shell, "-NoLogo", "-NoProfile", "-EncodedCommand", encodePowerShell(script))
+	cmd := exec.Command(shell, "-NoLogo", "-NoProfile", "-EncodedCommand", EncodePowerShell(script))
 	cmd.Env = append(os.Environ(), returnPromptVar+"="+returnPrompt)
 	return cmd
 }
 
-// encodePowerShell encodes a script for PowerShell's -EncodedCommand.
-func encodePowerShell(script string) string {
+// EncodePowerShell encodes a script for PowerShell's -EncodedCommand.
+func EncodePowerShell(script string) string {
 	u := utf16.Encode([]rune(script))
 	b := make([]byte, 2*len(u))
 	for i, c := range u {

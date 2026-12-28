@@ -279,7 +279,7 @@ func TestShellCommandOnWindows(t *testing.T) {
 // The script survives the encoding whole, quotes and all non-ASCII text.
 func TestEncodePowerShell(t *testing.T) {
 	in := `Write-Host "it's" 'ok' & | % $x; ✓ 𝄞`
-	if got := decodePowerShell(t, encodePowerShell(in)); got != in {
+	if got := decodePowerShell(t, EncodePowerShell(in)); got != in {
 		t.Errorf("round trip = %q, want %q", got, in)
 	}
 }

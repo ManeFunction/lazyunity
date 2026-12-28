@@ -5,8 +5,6 @@ package selfupdate
 
 import (
 	"context"
-	"encoding/base64"
-	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -19,7 +17,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf16"
+
+	"github.com/ManeFunction/lazyunity/internal/launch"
 )
 
 // Releases is the page of lazyunity's releases.
@@ -349,17 +348,7 @@ Read-Host | Out-Null`, pid, do)
 	// Start-Process gives the window a console of its own; a child of Go's
 	// exec would write to the handles it got from lazyunity instead.
 	return exec.Command("powershell.exe", "-NoProfile", "-Command",
-		"Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','"+encode(script)+"'")
-}
-
-// encode is a script as PowerShell's -EncodedCommand takes it, which needs no
-// quoting.
-func encode(script string) string {
-	var b []byte
-	for _, u := range utf16.Encode([]rune(script)) {
-		b = binary.LittleEndian.AppendUint16(b, u)
-	}
-	return base64.StdEncoding.EncodeToString(b)
+		"Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','"+launch.EncodePowerShell(script)+"'")
 }
 
 // Version asks the lazyunity at exe for its version. It is "" when it does not

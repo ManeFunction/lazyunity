@@ -187,7 +187,7 @@ func TestAfterExit(t *testing.T) {
 		last := args[len(args)-1]
 		_, enc, _ := strings.Cut(last, "'-EncodedCommand','")
 		enc = strings.TrimSuffix(enc, "'")
-		if enc == "" || enc != encode(decode(t, enc)) {
+		if enc == "" {
 			t.Fatalf("no encoded script: %q", last)
 		}
 		script := decode(t, enc)
