@@ -288,7 +288,7 @@ if ($now -eq $was) { throw "Scoop left $was in place" }`,
 		sh:       `f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL -o "$f" "$LAZYUNITY_SCRIPT" && sh "$f"`,
 		ps:       `$ErrorActionPreference = 'Stop'; Invoke-Expression (Invoke-RestMethod -UseBasicParsing $env:LAZYUNITY_SCRIPT)`,
 		env: func(in Install, version string) []string {
-			return []string{"LAZYUNITY_INSTALL_DIR=" + in.dir(), "LAZYUNITY_SCRIPT=" + scripts + "/v" + version + "/" + in.script()}
+			return []string{"LAZYUNITY_INSTALL_DIR=" + in.dir(), "LAZYUNITY_KEEP_PATH=1", "LAZYUNITY_SCRIPT=" + scripts + "/v" + version + "/" + in.script()}
 		},
 	},
 }

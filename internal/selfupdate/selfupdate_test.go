@@ -185,7 +185,7 @@ func TestCommandOnUnix(t *testing.T) {
 		if r.URL.Path != "/v1.2.3/install.sh" {
 			t.Errorf("the script of the release, not %s", r.URL.Path)
 		}
-		w.Write([]byte("echo \"$LAZYUNITY_INSTALL_DIR\" > \"$LAZYUNITY_INSTALL_DIR/script.log\"\n"))
+		w.Write([]byte("echo \"$LAZYUNITY_INSTALL_DIR $LAZYUNITY_KEEP_PATH\" > \"$LAZYUNITY_INSTALL_DIR/script.log\"\n"))
 	}))
 	old := scripts
 	defer func() { scripts = old }()
@@ -194,7 +194,7 @@ func TestCommandOnUnix(t *testing.T) {
 	if err := run(script); err != nil {
 		t.Error(err)
 	}
-	expect(filepath.Join(dir, "script.log"), dir+"\n")
+	expect(filepath.Join(dir, "script.log"), dir+" 1\n")
 	srv.Close()
 	if run(script) == nil {
 		t.Error("a script that cannot be downloaded is a failed update")

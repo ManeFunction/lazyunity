@@ -3,7 +3,8 @@
 #
 # Takes the latest GitHub release, verifies its SHA-256, puts lazyunity.exe into
 # %LOCALAPPDATA%\Programs\lazyunity and adds that folder to the user's PATH.
-# Set LAZYUNITY_INSTALL_DIR to use another folder.
+# Set LAZYUNITY_INSTALL_DIR to use another folder, and LAZYUNITY_KEEP_PATH to leave the
+# PATH alone, as lazyunity does when it updates itself.
 #
 # Works in Windows PowerShell 5.1 with the default Restricted policy, so it uses .NET
 # in place of Expand-Archive and Get-FileHash, which come from script modules. Errors
@@ -67,21 +68,23 @@
 
     & $exe --version
 
-    # read and written unexpanded, so entries such as %USERPROFILE%\bin stay as they are
-    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
-    try {
-        $path = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
-        $entries = @($path -split ';' | Where-Object { $_ })
-        if ($entries -notcontains $dir) {
-            $key.SetValue('Path', (($entries + $dir) -join ';'), 'ExpandString')
-            # tells Windows that the environment changed, which a registry write doesn't
-            [Environment]::SetEnvironmentVariable('LAZYUNITY_PATH_REFRESH', $null, 'User')
-            Write-Host "Added $dir to your PATH. Other open terminals need a restart to see it."
+    if (-not $env:LAZYUNITY_KEEP_PATH) {
+        # read and written unexpanded, so entries such as %USERPROFILE%\bin stay as they are
+        $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+        try {
+            $path = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+            $entries = @($path -split ';' | Where-Object { $_ })
+            if ($entries -notcontains $dir) {
+                $key.SetValue('Path', (($entries + $dir) -join ';'), 'ExpandString')
+                # tells Windows that the environment changed, which a registry write doesn't
+                [Environment]::SetEnvironmentVariable('LAZYUNITY_PATH_REFRESH', $null, 'User')
+                Write-Host "Added $dir to your PATH. Other open terminals need a restart to see it."
+            }
+        } finally {
+            $key.Close()
         }
-    } finally {
-        $key.Close()
+        if (($env:Path -split ';') -notcontains $dir) { $env:Path = "$env:Path;$dir" }
     }
-    if (($env:Path -split ';') -notcontains $dir) { $env:Path = "$env:Path;$dir" }
 
     $found = (Get-Command lazyunity -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
     if ($found -and $found -ne $exe) { Write-Host "Another lazyunity comes first on your PATH: $found" }
