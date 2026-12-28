@@ -3,22 +3,27 @@
 A lazygit-style terminal interface for Unity projects and Editors, born of an urge to get rid of the slow, bloated, half-a-gig official Unity Hub.
 And it actually replaces the Hub, so **you don't need to install it at all.**
 
+### MacOS / Linux
+
 ```
 brew install manefunction/tap/lazyunity
 ```
-```
-winget install ManeFunction.lazyunity
-```
-> [!NOTE]
-> WinGet has been stuck in the initial approval process for three weeks already, so for now, please use Scoop on Windows:
-```
-scoop bucket add manefunction https://github.com/ManeFunction/scoop-bucket && scoop install manefunction/lazyunity
-```
-Or without a package manager, on macOS and Linux:
+Or without a package manager:
 ```
 curl -fsSL https://lazyunity.dev/install.sh | sh
 ```
-and in PowerShell on Windows:
+
+### Windows
+
+```
+scoop bucket add manefunction https://github.com/ManeFunction/scoop-bucket && scoop install manefunction/lazyunity
+```
+> [!NOTE]
+> WinGet has been stuck in the initial approval process for a month already, so for now, please use Scoop.
+```
+winget install ManeFunction.lazyunity
+```
+Or without a package manager:
 ```
 irm https://lazyunity.dev/install.ps1 | iex
 ```
@@ -85,40 +90,40 @@ When a new version is out, the **About** line in Tools shows it. Press `enter` t
     - Run `scoop install manefunction/lazyunity` to install the app.
     - Verify the installation with `lazyunity --version`.
     - That's it: run `lazyunity` from any folder.
-3) **WinGet (built into Windows 10 and 11)**
+3) **WinGet (currently unavailable, sorry)**
     - Run `winget install ManeFunction.lazyunity` in PowerShell or cmd. Microsoft reviews every new version before
       WinGet shows it, so it can be a few days behind the other options.
     - Verify the installation with `lazyunity --version` in a new terminal window.
     - That's it: run `lazyunity` from any folder.
     - Update it with `winget upgrade ManeFunction.lazyunity`.
-4) **go install (for Go developers)**
+4) **curl (macOS and Linux, without a package manager)**
+    - Run `curl -fsSL https://lazyunity.dev/install.sh | sh` in your terminal. [The script](install.sh) downloads
+      the latest release, verifies its checksum and puts the app into `~/.local/bin`. If this folder is not on your
+      `PATH`, the script shows the line to add.
+    - Verify the installation with `lazyunity --version`.
+    - To update it, press `enter` on the About line in Tools, or run the same command again.
+5) **PowerShell (Windows, without a package manager)**
+    - Run `irm https://lazyunity.dev/install.ps1 | iex` in PowerShell. [The script](install.ps1) downloads the latest
+      release, verifies its checksum, puts the app into `%LOCALAPPDATA%\Programs\lazyunity` and adds this folder to
+      your `PATH`.
+    - Verify the installation with `lazyunity --version`.
+    - To update it, press `enter` on the About line in Tools, or run the same command again.
+6) **go install (for Go developers)**
     - Run `go install github.com/ManeFunction/lazyunity/cmd/lazyunity@latest`. It needs Go 1.27.3 or newer and
       puts the app into `$(go env GOPATH)/bin`, which should be on your `PATH`.
     - Verify the installation with `lazyunity --version`.
     - Go doesn't update apps installed that way, but lazyunity can do it from the About line, or you can use tools like `gup`.
-5) **Ready-to-use binaries (manual installation)**
+7) **Ready-to-use binaries (manual installation)**
     - Download the archive for your system from the [GitHub Releases](https://github.com/ManeFunction/lazyunity/releases)
       page: `darwin` is macOS, `arm64` is Apple Silicon and Windows on ARM, `amd64` is Intel and AMD.
     - Unpack it and put `lazyunity` (`lazyunity.exe` on Windows) into a folder on your `PATH`.
     - The binaries are not code-signed, so on macOS you need to run `xattr -d com.apple.quarantine lazyunity` once,
       otherwise macOS blocks the downloaded binary.
     - Verify the installation with `lazyunity --version`.
-6) **From source (for advanced users)**
+8) **From source (for advanced users)**
     - Clone the repository or download the source code from GitHub.
     - Go to the folder with the code in your Terminal and run `make build` (Go 1.27.3 or newer).
     - Run `bin/lazyunity --version` to verify the build.
-7) **curl (macOS and Linux, without a package manager)**
-    - Run `curl -fsSL https://lazyunity.dev/install.sh | sh` in your terminal. [The script](install.sh) downloads
-      the latest release, verifies its checksum and puts the app into `~/.local/bin`. If this folder is not on your
-      `PATH`, the script shows the line to add.
-    - Verify the installation with `lazyunity --version`.
-    - To update it, press `enter` on the About line in Tools, or run the same command again.
-8) **PowerShell (Windows, without a package manager)**
-    - Run `irm https://lazyunity.dev/install.ps1 | iex` in PowerShell. [The script](install.ps1) downloads the latest
-      release, verifies its checksum, puts the app into `%LOCALAPPDATA%\Programs\lazyunity` and adds this folder to
-      your `PATH`.
-    - Verify the installation with `lazyunity --version`.
-    - To update it, press `enter` on the About line in Tools, or run the same command again.
 
 ## Layout
 
