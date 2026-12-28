@@ -19,6 +19,8 @@ builds:
       - -trimpath
     ldflags:
       - -s -w # the version is in cmd/lazyunity/main.go, checked against the tag
+      # tells the app that it is a release binary, which its own update may replace
+      - -X github.com/ManeFunction/lazyunity/internal/selfupdate.release=true
     goos: [linux, darwin, windows]
     goarch: [amd64, arm64]
     mod_timestamp: "{{ .CommitTimestamp }}"

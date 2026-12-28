@@ -14,6 +14,7 @@ import (
 	"github.com/ManeFunction/lazyunity/internal/launch"
 	"github.com/ManeFunction/lazyunity/internal/openupm"
 	"github.com/ManeFunction/lazyunity/internal/releasenotes"
+	"github.com/ManeFunction/lazyunity/internal/selfupdate"
 	"github.com/ManeFunction/lazyunity/internal/unitycli"
 )
 
@@ -39,6 +40,12 @@ type host interface {
 	LatestVerifiedCLI(ctx context.Context) (v unitycli.Version, ok bool)
 	// OpenIssues asks GitHub how many issues of lazyunity are open.
 	OpenIssues(ctx context.Context) (int, error)
+	// LatestSelf asks for the newest lazyunity that this one can update to.
+	LatestSelf(ctx context.Context) (string, error)
+	// Self is how the running lazyunity was installed.
+	Self() selfupdate.Install
+	// UpdateSelfAfterExit opens a window that updates lazyunity once it quits.
+	UpdateSelfAfterExit(in selfupdate.Install) error
 	// AddPackages adds packages to the project in dir with the OpenUPM CLI.
 	AddPackages(ctx context.Context, exe, dir string, packages []string) error
 	// RemovePackages removes packages from the project in dir with the OpenUPM CLI.
@@ -63,10 +70,12 @@ type host interface {
 type machine struct {
 	env   unitycli.Env
 	notes *releasenotes.Client
+	// self is told at the start: a binary replaced since has no path anymore
+	self selfupdate.Install
 }
 
 func newMachine(env unitycli.Env) machine {
-	return machine{env: env, notes: &releasenotes.Client{}}
+	return machine{env: env, notes: &releasenotes.Client{}, self: selfupdate.Current(env.GOOS)}
 }
 
 func (h machine) ReleaseNotes(ctx context.Context, version string) (releasenotes.Notes, error) {
@@ -110,6 +119,12 @@ func (h machine) LatestVerifiedCLI(ctx context.Context) (unitycli.Version, bool)
 func (h machine) OpenIssues(ctx context.Context) (int, error) {
 	return issues.CountOpen(ctx, nil, "", issues.Repo)
 }
+
+func (h machine) LatestSelf(ctx context.Context) (string, error) { return h.self.Latest(ctx) }
+
+func (h machine) Self() selfupdate.Install { return h.self }
+
+func (machine) UpdateSelfAfterExit(in selfupdate.Install) error { return in.StartAfterExit() }
 
 func (h machine) LatestOpenUPM(ctx context.Context, src config.OpenUPM) (string, error) {
 	tool := "npm"

@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/ManeFunction/lazyunity/internal/selfupdate"
 	"github.com/ManeFunction/lazyunity/internal/unitycli"
 )
 
@@ -159,12 +160,13 @@ const (
 	srcVerifiedCLI                      // the newest verified Unity CLI, from Unity's CDN
 	srcEditorUpdates                    // the newer patches of the installed Editors
 	srcIssues                           // how many issues of lazyunity are open, from GitHub
+	srcSelfUpdate                       // the newest release of lazyunity, from GitHub
 
 	// srcCLI is what comes from the Unity CLI; it is all loaded again once the
 	// CLI becomes usable.
 	srcCLI = srcProjects | srcEditors | srcAuth | srcInstallPath | srcCLIUpdate | srcEditorUpdates
 	// srcAll is everything.
-	srcAll = srcCLI | srcDisk | srcOpenUPM | srcReleases | srcVerifiedCLI | srcIssues
+	srcAll = srcCLI | srcDisk | srcOpenUPM | srcReleases | srcVerifiedCLI | srcIssues | srcSelfUpdate
 )
 
 // reload loads the sources in s again.
@@ -184,6 +186,7 @@ func (m *Model) reload(s source) tea.Cmd {
 		{srcVerifiedCLI, m.latestVerifiedCmd},
 		{srcEditorUpdates, m.checkEditorUpdatesCmd},
 		{srcIssues, m.openIssuesCmd},
+		{srcSelfUpdate, m.latestSelfCmd},
 	}
 	var cmds []tea.Cmd
 	for _, l := range loads {
@@ -262,6 +265,17 @@ func (m *Model) handleData(msg tea.Msg) tea.Cmd {
 			m.openIssues = msg.n
 			m.refreshTools()
 		}
+	case latestSelfMsg:
+		// offline: the row stays as it was
+		if msg.err == nil {
+			m.selfUpdate = ""
+			if selfupdate.Newer(msg.version, m.version) {
+				m.selfUpdate = msg.version
+			}
+			m.refreshTools()
+		}
+	case selfUpdatedMsg:
+		m.onSelfUpdated(msg)
 	case installPathMsg:
 		if m.checkBreakage("read the Editors folder", msg.err) {
 			return nil

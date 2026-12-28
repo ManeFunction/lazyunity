@@ -83,7 +83,10 @@ func run() error {
 
 	// Editing the config from the Tools tab quits to start again with it applied.
 	for {
-		restart, err := session(dir, fake, *safe)
+		restart, updated, err := session(dir, fake, *safe)
+		if err == nil && updated != "" {
+			return relaunch(updated)
+		}
 		if err != nil || !restart {
 			return err
 		}
@@ -91,14 +94,16 @@ func run() error {
 }
 
 // session loads the config and runs the interface once; restart reports that
-// it quit to be started again.
-func session(dir string, fake *tui.Fake, safe bool) (restart bool, err error) {
+// it quit to be started again, and updated is the new version's program when it
+// quit after updating itself.
+func session(dir string, fake *tui.Fake, safe bool) (restart bool, updated string, err error) {
 	cfg, err := config.Load(dir)
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
 	if fake != nil {
-		return fakeSession(dir, cfg, fake, safe)
+		restart, err = fakeSession(dir, cfg, fake, safe)
+		return restart, "", err
 	}
 	st := state.Load(dir)
 
@@ -131,13 +136,13 @@ func session(dir string, fake *tui.Fake, safe bool) (restart bool, err error) {
 
 	model, err := tui.New(opts) // scans the Editor folders, too
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
 	_, err = tea.NewProgram(model).Run()
 	if saveErr := st.Save(); saveErr != nil && err == nil {
 		err = fmt.Errorf("saving state: %w", saveErr)
 	}
-	return err == nil && model.Restart(), err
+	return err == nil && model.Restart(), model.Updated(), err
 }
 
 // fakeSession runs the interface on the made-up machine of a --fake file. It

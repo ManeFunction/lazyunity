@@ -368,6 +368,9 @@ func (h demoHost) LatestOpenUPM(_ context.Context, src config.OpenUPM) (string, 
 // OpenIssues does not ask GitHub: the row keeps its plain text.
 func (h demoHost) OpenIssues(context.Context) (int, error) { return 0, errors.New("fake mode") }
 
+// LatestSelf does not ask GitHub: screenshots show no update.
+func (h demoHost) LatestSelf(context.Context) (string, error) { return "", errors.New("fake mode") }
+
 func (h demoHost) StartEditor(string, string, string) error { return nil }
 
 func (h demoHost) Git() (gitOps, bool) { return h.git, true }

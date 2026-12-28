@@ -19,6 +19,7 @@ import (
 	"github.com/ManeFunction/lazyunity/internal/launch"
 	"github.com/ManeFunction/lazyunity/internal/openupm"
 	"github.com/ManeFunction/lazyunity/internal/releasenotes"
+	"github.com/ManeFunction/lazyunity/internal/selfupdate"
 	"github.com/ManeFunction/lazyunity/internal/state"
 	"github.com/ManeFunction/lazyunity/internal/unity"
 	"github.com/ManeFunction/lazyunity/internal/unitycli"
@@ -86,6 +87,9 @@ type hostRecorder struct {
 	openupmLatest string                          // what LatestOpenUPM answers
 	verifiedCLI   string                          // what LatestVerifiedCLI answers; empty: the CDN could not tell
 	openIssues    int                             // what OpenIssues answers; negative: GitHub could not tell
+	latestSelf    string                          // what LatestSelf answers; empty: offline
+	self          selfupdate.Install              // how lazyunity was installed
+	selfUpdates   int                             // the updates started for after the exit
 	git           *memGit                         // the git Git answers; nil: git is not installed
 	notes         map[string][]releasenotes.Block // what ReleaseNotes finds, by version
 	notesAsked    [][2]string                     // the versions asked for: from (or ""), then to
@@ -170,6 +174,20 @@ func (h *hostRecorder) OpenIssues(context.Context) (int, error) {
 		return 0, errors.New("offline")
 	}
 	return h.openIssues, nil
+}
+
+func (h *hostRecorder) LatestSelf(context.Context) (string, error) {
+	if h.latestSelf == "" {
+		return "", errors.New("offline")
+	}
+	return h.latestSelf, nil
+}
+
+func (h *hostRecorder) Self() selfupdate.Install { return h.self }
+
+func (h *hostRecorder) UpdateSelfAfterExit(selfupdate.Install) error {
+	h.selfUpdates++
+	return h.err
 }
 
 func (h *hostRecorder) AddPackages(_ context.Context, exe, dir string, packages []string) error {

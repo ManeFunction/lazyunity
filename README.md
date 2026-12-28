@@ -72,6 +72,8 @@ Open: <enter> | Version: v | Platform: p | Pin: f | New: n | Add: a | Remove: d 
 
 If you can, install **lazyunity** with `brew`, `scoop` or `winget`, because they also keep it up to date.
 
+When a new version is out, the **About** line in Tools shows it. Press `enter` there, and lazyunity updates itself the same way you installed it: with `brew`, `scoop`, `winget`, `go install` or the install script. The only exception is a build from source, you need to update it yourself.
+
 1) **brew (Recommended for Mac and Linux users)**
     - Run `brew tap manefunction/tap && brew trust manefunction/tap` in your terminal to add my tap (app source), if you haven't already.
     - Run `brew install lazyunity` to install the app.
@@ -93,7 +95,7 @@ If you can, install **lazyunity** with `brew`, `scoop` or `winget`, because they
     - Run `go install github.com/ManeFunction/lazyunity/cmd/lazyunity@latest`. It needs Go 1.27.3 or newer and
       puts the app into `$(go env GOPATH)/bin`, which should be on your `PATH`.
     - Verify the installation with `lazyunity --version`.
-    - Go doesn't update apps installed that way, but tools like `gup` can do it for you.
+    - Go doesn't update apps installed that way, but lazyunity can do it from the About line, or you can use tools like `gup`.
 5) **Ready-to-use binaries (manual installation)**
     - Download the archive for your system from the [GitHub Releases](https://github.com/ManeFunction/lazyunity/releases)
       page: `darwin` is macOS, `arm64` is Apple Silicon and Windows on ARM, `amd64` is Intel and AMD.
@@ -110,13 +112,13 @@ If you can, install **lazyunity** with `brew`, `scoop` or `winget`, because they
       the latest release, verifies its checksum and puts the app into `~/.local/bin`. If this folder is not on your
       `PATH`, the script shows the line to add.
     - Verify the installation with `lazyunity --version`.
-    - It doesn't update itself, so run the same command again to get a new version.
+    - To update it, press `enter` on the About line in Tools, or run the same command again.
 8) **PowerShell (Windows, without a package manager)**
     - Run `irm https://lazyunity.dev/install.ps1 | iex` in PowerShell. [The script](install.ps1) downloads the latest
       release, verifies its checksum, puts the app into `%LOCALAPPDATA%\Programs\lazyunity` and adds this folder to
       your `PATH`.
     - Verify the installation with `lazyunity --version`.
-    - It doesn't update itself either, so run the same command again to get a new version.
+    - To update it, press `enter` on the About line in Tools, or run the same command again.
 
 ## Layout
 

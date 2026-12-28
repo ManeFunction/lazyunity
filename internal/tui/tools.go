@@ -18,8 +18,7 @@ func (m *Model) refreshTools() {
 	if m.safe != nil { // only what helps to get a working CLI back
 		rows = append(rows, spacerRow("spacer.license"), m.configRow(), spacerRow("spacer.config"),
 			m.issuesRow(),
-			toolRow{id: "about", label: "About", status: "lazyunity " + m.version + " · by Mane Function",
-				run: func(m *Model) tea.Cmd { m.aboutPopup(); return nil }})
+			m.aboutRow())
 		m.toolsTab.SetItems(rows)
 		return
 	}
@@ -60,8 +59,7 @@ func (m *Model) refreshTools() {
 		spacerRow("spacer.config"),
 		m.openupmRow(),
 		spacerRow("spacer.openupm"),
-		toolRow{id: "about", label: "About", status: "lazyunity " + m.version + " · by Mane Function",
-			run: func(m *Model) tea.Cmd { m.aboutPopup(); return nil }},
+		m.aboutRow(),
 		m.issuesRow(),
 		toolRow{id: "donate", label: "Donate", status: "support lazyunity on GitHub Sponsors · enter to open",
 			run: func(m *Model) tea.Cmd { return m.openURL(sponsorURL) }},

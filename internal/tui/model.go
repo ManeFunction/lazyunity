@@ -119,6 +119,7 @@ type Model struct {
 	cliUpdate   unitycli.UpdateInfo // what the launch check found; empty until it answers
 	cliVerified unitycli.Version    // the newest verified Unity CLI release; zero until the CDN answers
 	openIssues  int                 // the open issues of lazyunity on GitHub; -1 until GitHub answers
+	selfUpdate  string              // the newer release of lazyunity; empty when there is none, or until GitHub answers
 	// editorUpdates are the newer patches out for the installed Editors, as
 	// the last check found them.
 	editorUpdates []unitycli.EditorUpdate
@@ -134,6 +135,8 @@ type Model struct {
 	quit   bool
 	// restart asks main to start lazyunity again once it quits, to apply an edited config.
 	restart bool
+	// updated asks main to start this program, the new version of lazyunity, once it quits.
+	updated string
 	// configPending is a config edited while a task ran, applied by a restart from the Tools tab.
 	configPending bool
 	// onFocus is the message to handle once the terminal is focused again,
