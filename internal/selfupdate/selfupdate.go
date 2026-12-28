@@ -273,8 +273,15 @@ exit $status
 
 	psGo     = `go install $env:LAZYUNITY_MODULE; if ($LASTEXITCODE) { throw "go failed (exit code $LASTEXITCODE)" }`
 	psScript = `Invoke-Expression (Invoke-RestMethod -UseBasicParsing $env:LAZYUNITY_SCRIPT)`
-	psScoop  = `scoop update; scoop update lazyunity`
-	psWinGet = `winget upgrade --id ` + wingetID + ` --exact`
+	psWinGet = `winget upgrade --id ` + wingetID + ` --exact; if ($LASTEXITCODE) { throw "winget failed (exit code $LASTEXITCODE)" }`
+	// Scoop exits with 0 even when it did not update, so the version tells.
+	psScoop = `function Installed { & (Join-Path (scoop prefix lazyunity) 'lazyunity.exe') --version }
+$was = Installed
+scoop update
+scoop update lazyunity
+$now = Installed
+if (-not $now) { throw 'the updated lazyunity does not start' }
+if ($now -eq $was) { throw "Scoop left $was in place" }`
 )
 
 // Command is the process that updates lazyunity to version while it runs, to
@@ -315,7 +322,7 @@ try { `+do+` } catch {
 }
 
 // StartAfterExit opens a console window that waits for this process to quit,
-// then updates lazyunity. For an install that is AfterExit.
+// then updates lazyunity and says how it went. For an install that is AfterExit.
 func (in Install) StartAfterExit() error {
 	out, err := afterExit(in.Method, os.Getpid()).CombinedOutput()
 	if err != nil {
@@ -328,9 +335,15 @@ func afterExit(method Method, pid int) *exec.Cmd {
 	do := map[Method]string{Scoop: psScoop, WinGet: psWinGet}[method]
 	script := fmt.Sprintf(`Write-Host 'Waiting for lazyunity to close...'
 Wait-Process -Id %d -ErrorAction SilentlyContinue
+try {
 %s
 Write-Host ''
-Write-Host 'Start lazyunity again to use the new version. Press enter to close this window... ' -ForegroundColor Blue -NoNewline
+Write-Host 'Start lazyunity again to use the new version.'
+} catch {
+Write-Host ''
+Write-Host "The update failed: $_"
+}
+Write-Host 'Press enter to close this window... ' -ForegroundColor Blue -NoNewline
 Read-Host | Out-Null`, pid, do)
 	// Start-Process gives the window a console of its own; a child of Go's
 	// exec would write to the handles it got from lazyunity instead.

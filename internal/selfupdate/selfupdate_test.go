@@ -188,6 +188,9 @@ func TestAfterExit(t *testing.T) {
 			t.Fatalf("no encoded script: %q", last)
 		}
 		script := decode(t, enc)
+		if !strings.Contains(script, "The update failed") {
+			t.Errorf("it should tell a failed update:\n%s", script)
+		}
 		wait, do := strings.Index(script, "Wait-Process -Id 42 "), strings.Index(script, want)
 		if wait < 0 || do < wait {
 			t.Errorf("it should wait, then run %q:\n%s", want, script)
