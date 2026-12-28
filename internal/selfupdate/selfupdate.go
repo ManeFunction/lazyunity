@@ -6,6 +6,7 @@ package selfupdate
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -220,24 +221,12 @@ func (in Install) dir() string {
 
 // AfterExit reports whether the update can run only once lazyunity has quit:
 // Scoop refuses to update a running program, and WinGet cannot replace one.
-func (in Install) AfterExit() bool { return in.Method == Scoop || in.Method == WinGet }
+func (in Install) AfterExit() bool { return recipes[in.Method].afterExit != "" }
 
 // Describe says what updates lazyunity to version. It is "" for Unknown.
 func (in Install) Describe(version string) string {
-	switch in.Method {
-	case Homebrew:
-		return "brew upgrade " + formula
-	case Scoop:
-		return "scoop update lazyunity"
-	case WinGet:
-		return "winget upgrade " + wingetID
-	case GoInstall:
-		return "go install " + module + "@v" + version
-	case Script:
-		if in.goos == "windows" {
-			return "the install script, install.ps1"
-		}
-		return "the install script, install.sh"
+	if d := recipes[in.Method].describe; d != nil {
+		return d(in, version)
 	}
 	return ""
 }
@@ -250,57 +239,83 @@ const (
 	module   = "github.com/ManeFunction/lazyunity/cmd/lazyunity"
 )
 
-// The scripts take paths and versions from the environment, so that a shell
-// never parses them.
-const (
-	shBrew   = `"$LAZYUNITY_BREW" update && "$LAZYUNITY_BREW" upgrade ` + formula
-	shGo     = `go install "$LAZYUNITY_MODULE"`
-	shScript = `f=$(mktemp) && curl -fsSL -o "$f" "$LAZYUNITY_SCRIPT" && sh "$f"`
-	shWrap   = `
-status=$?
-[ -z "${f:-}" ] || rm -f "$f"
-if [ $status -ne 0 ]; then
-  echo
-  echo "The update failed (exit code $status)."
-  printf '\033[34mPress enter to return to lazyunity...\033[0m '
-  read _
-fi
-exit $status
-`
+// recipe is how a method updates lazyunity. The scripts take paths and versions
+// from the environment, so that a shell never parses them. The PowerShell ones
+// throw when they fail.
+type recipe struct {
+	describe func(in Install, version string) string
+	// sh and ps update lazyunity while it runs, on Unix and on Windows; "" when
+	// the method cannot do that there.
+	sh, ps string
+	env    func(in Install, version string) []string // what sh and ps read
+	// afterExit is the PowerShell that updates lazyunity once it has quit.
+	afterExit string
+}
 
-	psGo     = `go install $env:LAZYUNITY_MODULE; if ($LASTEXITCODE) { throw "go failed (exit code $LASTEXITCODE)" }`
-	psScript = `Invoke-Expression (Invoke-RestMethod -UseBasicParsing $env:LAZYUNITY_SCRIPT)`
-	psWinGet = `winget upgrade --id ` + wingetID + ` --exact; if ($LASTEXITCODE) { throw "winget failed (exit code $LASTEXITCODE)" }`
-	// Scoop exits with 0 even when it did not update, so the version tells.
-	psScoop = `function Installed { & (Join-Path (scoop prefix lazyunity) 'lazyunity.exe') --version }
+// recipes has every method but Unknown.
+var recipes = map[Method]recipe{
+	Homebrew: {
+		describe: func(Install, string) string { return "brew upgrade " + formula },
+		sh:       `"$LAZYUNITY_BREW" update && "$LAZYUNITY_BREW" upgrade ` + formula,
+		env:      func(in Install, _ string) []string { return []string{"LAZYUNITY_BREW=" + in.dir() + "/brew"} },
+	},
+	Scoop: {
+		describe: func(Install, string) string { return "scoop update lazyunity" },
+		// Scoop exits with 0 even when it did not update, so the version tells.
+		afterExit: `function Installed { & (Join-Path (scoop prefix lazyunity) 'lazyunity.exe') --version }
 $was = Installed
 scoop update
 scoop update lazyunity
 $now = Installed
 if (-not $now) { throw 'the updated lazyunity does not start' }
-if ($now -eq $was) { throw "Scoop left $was in place" }`
-)
+if ($now -eq $was) { throw "Scoop left $was in place" }`,
+	},
+	WinGet: {
+		describe:  func(Install, string) string { return "winget upgrade " + wingetID },
+		afterExit: `winget upgrade --id ` + wingetID + ` --exact; if ($LASTEXITCODE) { throw "winget failed (exit code $LASTEXITCODE)" }`,
+	},
+	GoInstall: {
+		describe: func(_ Install, version string) string { return "go install " + module + "@v" + version },
+		sh:       `go install "$LAZYUNITY_MODULE"`,
+		ps:       `go install $env:LAZYUNITY_MODULE; if ($LASTEXITCODE) { throw "go failed (exit code $LASTEXITCODE)" }`,
+		env: func(in Install, version string) []string {
+			// over the running binary, wherever GOBIN points now
+			return []string{"LAZYUNITY_MODULE=" + module + "@v" + version, "GOBIN=" + in.dir()}
+		},
+	},
+	Script: {
+		describe: func(in Install, _ string) string { return "the install script, " + in.script() },
+		sh:       `f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL -o "$f" "$LAZYUNITY_SCRIPT" && sh "$f"`,
+		ps:       `Invoke-Expression (Invoke-RestMethod -UseBasicParsing $env:LAZYUNITY_SCRIPT)`,
+		env: func(in Install, version string) []string {
+			return []string{"LAZYUNITY_INSTALL_DIR=" + in.dir(), "LAZYUNITY_SCRIPT=" + scripts + "/v" + version + "/" + in.script()}
+		},
+	},
+}
+
+// script is the install script for the system.
+func (in Install) script() string {
+	if in.goos == "windows" {
+		return "install.ps1"
+	}
+	return "install.sh"
+}
 
 // Command is the process that updates lazyunity to version while it runs, to
 // be run with the terminal handed over: when the update fails, it says so and
-// waits for Enter. Not for Unknown, nor for an install that is AfterExit.
-func (in Install) Command(version string) *exec.Cmd {
-	env := append(os.Environ(),
-		"LAZYUNITY_BREW="+in.dir()+"/brew",
-		"LAZYUNITY_MODULE="+module+"@v"+version)
-	switch in.Method {
-	case GoInstall: // over the running binary, wherever GOBIN points now
-		env = append(env, "GOBIN="+in.dir())
-	case Script:
-		file := "/install.sh"
-		if in.goos == "windows" {
-			file = "/install.ps1"
-		}
-		env = append(env, "LAZYUNITY_INSTALL_DIR="+in.dir(), "LAZYUNITY_SCRIPT="+scripts+"/v"+version+file)
+// waits for Enter. It is an error for an install that cannot do that: an
+// Unknown one, and one that is AfterExit.
+func (in Install) Command(version string) (*exec.Cmd, error) {
+	r := recipes[in.Method]
+	do := r.sh
+	if in.goos == "windows" {
+		do = r.ps
+	}
+	if do == "" {
+		return nil, errors.New("lazyunity cannot update this install while it runs")
 	}
 	var cmd *exec.Cmd
 	if in.goos == "windows" {
-		do := map[Method]string{GoInstall: psGo, Script: psScript}[in.Method]
 		cmd = exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
 			`$ErrorActionPreference = 'Stop'
 try { `+do+` } catch {
@@ -311,11 +326,19 @@ try { `+do+` } catch {
   exit 1
 }`)
 	} else {
-		do := map[Method]string{Homebrew: shBrew, GoInstall: shGo, Script: shScript}[in.Method]
-		cmd = exec.Command("/bin/sh", "-c", do+shWrap)
+		cmd = exec.Command("/bin/sh", "-c", "(\n"+do+"\n)"+`
+status=$?
+if [ $status -ne 0 ]; then
+  echo
+  echo "The update failed (exit code $status)."
+  printf '\033[34mPress enter to return to lazyunity...\033[0m '
+  read _
+fi
+exit $status
+`)
 	}
-	cmd.Env = env
-	return cmd
+	cmd.Env = append(os.Environ(), r.env(in, version)...)
+	return cmd, nil
 }
 
 // StartAfterExit opens a console window that waits for this process to quit,
@@ -329,7 +352,6 @@ func (in Install) StartAfterExit() error {
 }
 
 func afterExit(method Method, pid int) *exec.Cmd {
-	do := map[Method]string{Scoop: psScoop, WinGet: psWinGet}[method]
 	script := fmt.Sprintf(`Write-Host 'Waiting for lazyunity to close...'
 Wait-Process -Id %d -ErrorAction SilentlyContinue
 try {
@@ -341,7 +363,7 @@ Write-Host ''
 Write-Host "The update failed: $_"
 }
 Write-Host 'Press enter to close this window... ' -ForegroundColor Blue -NoNewline
-Read-Host | Out-Null`, pid, do)
+Read-Host | Out-Null`, pid, recipes[method].afterExit)
 	// Start-Process gives the window a console of its own; a child of Go's
 	// exec would write to the handles it got from lazyunity instead.
 	return exec.Command("powershell.exe", "-NoProfile", "-Command",

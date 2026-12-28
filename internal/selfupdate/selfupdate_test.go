@@ -109,6 +109,26 @@ func TestDetect(t *testing.T) {
 	}
 }
 
+// Every method updates lazyunity in one way on each system it is for, and no
+// command is made for one that cannot.
+func TestEveryMethodUpdates(t *testing.T) {
+	for _, c := range []struct {
+		goos    string
+		methods []Method // the ones that update in place
+	}{
+		{"linux", []Method{Homebrew, GoInstall, Script}},
+		{"windows", []Method{GoInstall, Script}},
+	} {
+		for m := Unknown; m <= Script; m++ {
+			in := Install{Method: m, Exe: "/bin/lazyunity", goos: c.goos}
+			cmd, err := in.Command("1.2.3")
+			if want := slices.Contains(c.methods, m); (err == nil) != want || (cmd != nil) != want {
+				t.Errorf("%s, method %d: %v, %v", c.goos, m, cmd, err)
+			}
+		}
+	}
+}
+
 // fakeTool writes a program that logs its arguments and the variable env.
 func fakeTool(t *testing.T, dir, name, env string) (log string) {
 	t.Helper()
@@ -128,7 +148,11 @@ func TestCommandOnUnix(t *testing.T) {
 	os.MkdirAll(dir, 0o755)
 	run := func(in Install) error {
 		t.Helper()
-		out, err := in.Command("1.2.3").CombinedOutput()
+		cmd, err := in.Command("1.2.3")
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := cmd.CombinedOutput()
 		t.Logf("%s", out)
 		return err
 	}

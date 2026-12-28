@@ -74,7 +74,12 @@ func (m *Model) updateSelf(in selfupdate.Install, v string) tea.Cmd {
 		m.quit = true
 		return nil
 	}
-	return tea.ExecProcess(in.Command(v), func(err error) tea.Msg {
+	cmd, err := in.Command(v)
+	if err != nil {
+		m.showError("Updating lazyunity", err)
+		return nil
+	}
+	return tea.ExecProcess(cmd, func(err error) tea.Msg {
 		msg := selfUpdatedMsg{want: v, err: err}
 		if err == nil {
 			msg.version = selfupdate.Version(context.Background(), in.Exe)
