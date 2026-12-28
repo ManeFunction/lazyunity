@@ -329,7 +329,7 @@ func (m *Model) restartForConfig() tea.Cmd {
 
 // relaunch quits for main to start lazyunity again with the config reloaded.
 func (m *Model) relaunch() {
-	m.restart = true
+	m.next = Next{Restart: true}
 	m.quit = true
 }
 

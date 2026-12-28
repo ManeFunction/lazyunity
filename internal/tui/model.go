@@ -133,10 +133,7 @@ type Model struct {
 	toast  toast
 	filter filterState
 	quit   bool
-	// restart asks main to start lazyunity again once it quits, to apply an edited config.
-	restart bool
-	// updated asks main to start this program, the new version of lazyunity, once it quits.
-	updated string
+	next   Next
 	// configPending is a config edited while a task ran, applied by a restart from the Tools tab.
 	configPending bool
 	// onFocus is the message to handle once the terminal is focused again,
@@ -342,8 +339,18 @@ func tick() tea.Cmd {
 	return tea.Tick(time.Second, func(t time.Time) tea.Msg { return tickMsg(t) })
 }
 
-// Restart reports whether lazyunity quit to be started again, with the config reloaded.
-func (m *Model) Restart() bool { return m.restart }
+// Next is what main does once the interface has quit. The zero value ends
+// lazyunity.
+type Next struct {
+	// Restart starts the interface again, with the config reloaded.
+	Restart bool
+	// Exec is the program of the new version of lazyunity, to start instead of
+	// this one; it wins over Restart.
+	Exec string
+}
+
+// Next is what to do now that the interface has quit.
+func (m *Model) Next() Next { return m.next }
 
 // Init starts the slow loads.
 func (m *Model) Init() tea.Cmd {

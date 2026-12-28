@@ -509,14 +509,14 @@ func TestEditedConfigRelaunches(t *testing.T) {
 
 	// unchanged: nothing happens
 	m.Update(configEditedMsg{before: before})
-	if m.Restart() || m.quit {
+	if m.Next().Restart || m.quit {
 		t.Fatal("an unchanged config must not relaunch")
 	}
 
 	// broken: kept running, with the reason shown
 	os.WriteFile(path, []byte("quitAfterOpen: [\n"), 0o644)
 	m.Update(configEditedMsg{before: before})
-	if m.Restart() || m.quit || !strings.Contains(screenText(m), "Config not applied") {
+	if m.Next().Restart || m.quit || !strings.Contains(screenText(m), "Config not applied") {
 		t.Fatalf("a config that does not load must not relaunch:\n%s", screenText(m))
 	}
 	m.popups = nil
@@ -524,7 +524,7 @@ func TestEditedConfigRelaunches(t *testing.T) {
 	// changed and valid: quits to relaunch
 	os.WriteFile(path, []byte("quitAfterOpen: true\n"), 0o644)
 	_, cmd := m.Update(configEditedMsg{before: before})
-	if !m.Restart() || !m.quit || cmd == nil {
+	if !m.Next().Restart || !m.quit || cmd == nil {
 		t.Error("a changed config should quit to relaunch")
 	}
 }
@@ -538,7 +538,7 @@ func TestConfigEditedWhileBusyAsksToRestartFromTheRow(t *testing.T) {
 	m.tasks = []*task{{title: "Installing 6000.7.0b8", status: taskRunning}}
 
 	m.Update(configEditedMsg{before: before})
-	if m.Restart() || m.quit {
+	if m.Next().Restart || m.quit {
 		t.Fatal("must not relaunch while a task runs")
 	}
 	m.toolsTab.SelectKey("config")
@@ -549,7 +549,7 @@ func TestConfigEditedWhileBusyAsksToRestartFromTheRow(t *testing.T) {
 
 	// enter on the row asks first, as the task would be cancelled
 	runToolRow(m, "config")
-	if m.Restart() || len(m.popups) != 1 || !strings.Contains(screenText(m), "cancels it") {
+	if m.Next().Restart || len(m.popups) != 1 || !strings.Contains(screenText(m), "cancels it") {
 		t.Fatalf("restarting over a task should be confirmed:\n%s", screenText(m))
 	}
 	m.popups = nil
@@ -557,7 +557,7 @@ func TestConfigEditedWhileBusyAsksToRestartFromTheRow(t *testing.T) {
 	// once idle, enter restarts straight away
 	m.tasks = nil
 	runToolRow(m, "config")
-	if !m.Restart() || !m.quit {
+	if !m.Next().Restart || !m.quit {
 		t.Error("enter on the row should restart once nothing runs")
 	}
 }
@@ -674,7 +674,7 @@ func TestConfigEditedInADetachedEditorAppliesOnFocus(t *testing.T) {
 	os.WriteFile(path, []byte("quitAfterOpen: true\n"), 0o644)
 	_, cmd := m.Update(tea.FocusMsg{})
 	drain(m, cmd)
-	if !m.Restart() || !m.quit {
+	if !m.Next().Restart || !m.quit {
 		t.Error("the changed config should relaunch once the terminal is focused again")
 	}
 }

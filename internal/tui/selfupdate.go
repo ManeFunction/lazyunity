@@ -99,11 +99,7 @@ func (m *Model) onSelfUpdated(msg selfUpdatedMsg) {
 	case !selfupdate.Newer(msg.version, m.version):
 		m.toastf(toastWarn, "%s is not there yet for the way lazyunity was installed: try again later", msg.want)
 	default:
-		m.updated = m.host.Self().Exe
+		m.next = Next{Exec: m.host.Self().Exe}
 		m.quit = true
 	}
 }
-
-// Updated is the program of the new version, when lazyunity quit because it
-// was updated, for main to start it; empty otherwise.
-func (m *Model) Updated() string { return m.updated }

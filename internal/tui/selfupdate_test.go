@@ -67,8 +67,8 @@ func TestSelfUpdateInPlace(t *testing.T) {
 		t.Errorf("a broken update stays: %q", m.toast.text)
 	}
 	m.Update(selfUpdatedMsg{want: "0.3.0", version: "0.3.0"})
-	if !m.quit || m.Updated() != "/bin/lazyunity" {
-		t.Errorf("updated, main starts the new one: quit=%v %q", m.quit, m.Updated())
+	if !m.quit || m.Next().Exec != "/bin/lazyunity" {
+		t.Errorf("updated, main starts the new one: quit=%v %q", m.quit, m.Next().Exec)
 	}
 }
 
@@ -83,7 +83,7 @@ func TestSelfUpdateAfterExit(t *testing.T) {
 	recorder(m).err = nil
 	selectTool(t, m, "about")
 	press(m, "enter", "enter")
-	if !m.quit || m.Updated() != "" || recorder(m).selfUpdates != 2 {
+	if !m.quit || m.Next() != (Next{}) || recorder(m).selfUpdates != 2 {
 		t.Errorf("it quits for the window to update it: quit=%v, %d started", m.quit, recorder(m).selfUpdates)
 	}
 }

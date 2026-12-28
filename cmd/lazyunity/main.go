@@ -83,27 +83,27 @@ func run() error {
 
 	// Editing the config from the Tools tab quits to start again with it applied.
 	for {
-		restart, updated, err := session(dir, fake, *safe)
-		if err == nil && updated != "" {
-			return relaunch(updated)
-		}
-		if err != nil || !restart {
+		next, err := session(dir, fake, *safe)
+		switch {
+		case err != nil:
 			return err
+		case next.Exec != "":
+			return relaunch(next.Exec)
+		case !next.Restart:
+			return nil
 		}
 	}
 }
 
-// session loads the config and runs the interface once; restart reports that
-// it quit to be started again, and updated is the new version's program when it
-// quit after updating itself.
-func session(dir string, fake *tui.Fake, safe bool) (restart bool, updated string, err error) {
+// session loads the config and runs the interface once. It returns what to do
+// after it.
+func session(dir string, fake *tui.Fake, safe bool) (tui.Next, error) {
 	cfg, err := config.Load(dir)
 	if err != nil {
-		return false, "", err
+		return tui.Next{}, err
 	}
 	if fake != nil {
-		restart, err = fakeSession(dir, cfg, fake, safe)
-		return restart, "", err
+		return fakeSession(dir, cfg, fake, safe)
 	}
 	st := state.Load(dir)
 
@@ -136,22 +136,22 @@ func session(dir string, fake *tui.Fake, safe bool) (restart bool, updated strin
 
 	model, err := tui.New(opts) // scans the Editor folders, too
 	if err != nil {
-		return false, "", err
+		return tui.Next{}, err
 	}
 	_, err = tea.NewProgram(model).Run()
 	if saveErr := st.Save(); saveErr != nil && err == nil {
 		err = fmt.Errorf("saving state: %w", saveErr)
 	}
-	return err == nil && model.Restart(), model.Updated(), err
+	return model.Next(), err
 }
 
 // fakeSession runs the interface on the made-up machine of a --fake file. It
 // uses the real config, for its theme and keys, but a throwaway state, so the
 // real one is neither shown nor changed.
-func fakeSession(dir string, cfg config.Config, fake *tui.Fake, safe bool) (restart bool, err error) {
+func fakeSession(dir string, cfg config.Config, fake *tui.Fake, safe bool) (tui.Next, error) {
 	tmp, err := os.MkdirTemp("", "lazyunity-fake-*")
 	if err != nil {
-		return false, err
+		return tui.Next{}, err
 	}
 	defer os.RemoveAll(tmp)
 	env := unitycli.DefaultEnv()
@@ -171,8 +171,8 @@ func fakeSession(dir string, cfg config.Config, fake *tui.Fake, safe bool) (rest
 	}
 	model, err := tui.New(opts)
 	if err != nil {
-		return false, err
+		return tui.Next{}, err
 	}
 	_, err = tea.NewProgram(model).Run()
-	return err == nil && model.Restart(), err
+	return model.Next(), err
 }
