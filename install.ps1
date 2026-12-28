@@ -49,9 +49,9 @@
 
         New-Item -ItemType Directory -Force $dir | Out-Null
         $exe = Join-Path $dir 'lazyunity.exe'
-        # Windows can't overwrite a running .exe, but it can rename one
-        $old = "$exe.old"
-        if (Test-Path $old) { Remove-Item -Force $old }
+        # Windows can't overwrite a running .exe, but it can rename one. The name is new
+        # each time: an earlier old version may still run, and then it can't be removed.
+        $old = "$exe.$([Guid]::NewGuid()).old"
         if (Test-Path $exe) { Move-Item $exe $old }
         try {
             Copy-Item (Join-Path $unpacked 'lazyunity.exe') $exe
@@ -59,8 +59,8 @@
             if (Test-Path $old) { Move-Item -Force $old $exe }
             throw
         }
-        # fails while the old version still runs; the next update removes it
-        if (Test-Path $old) { Remove-Item -Force $old -ErrorAction SilentlyContinue }
+        # the ones that still run stay; a later update removes them
+        Get-ChildItem $dir -Filter 'lazyunity.exe*.old' | Remove-Item -Force -ErrorAction SilentlyContinue
     } finally {
         Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
     }
