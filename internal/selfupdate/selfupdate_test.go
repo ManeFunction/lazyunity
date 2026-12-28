@@ -33,7 +33,7 @@ func TestNewer(t *testing.T) {
 	}
 }
 
-func TestLatest(t *testing.T) {
+func TestLatestRelease(t *testing.T) {
 	to := "/x/releases/tag/v1.2.3"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/x/releases/latest" {
@@ -42,11 +42,11 @@ func TestLatest(t *testing.T) {
 		http.Redirect(w, r, to, http.StatusFound)
 	}))
 	defer srv.Close()
-	if v, err := Latest(context.Background(), srv.URL+"/x/releases"); v != "1.2.3" || err != nil {
+	if v, err := latestRelease(context.Background(), srv.URL+"/x/releases"); v != "1.2.3" || err != nil {
 		t.Errorf("got %q, %v", v, err)
 	}
 	to = "/x/releases" // what GitHub does without a release
-	if v, err := Latest(context.Background(), srv.URL+"/x/releases"); err == nil {
+	if v, err := latestRelease(context.Background(), srv.URL+"/x/releases"); err == nil {
 		t.Errorf("no release is an error, got %q", v)
 	}
 }

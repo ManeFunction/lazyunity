@@ -34,13 +34,10 @@ var scripts = "https://raw.githubusercontent.com/ManeFunction/lazyunity"
 
 // ---- the newest release --------------------------------------------------------
 
-// Latest asks GitHub for the version of the newest release, such as "0.3.0";
+// latestRelease asks GitHub for the version of the newest release, such as "0.3.0";
 // pre-releases do not count. It reads where releases/latest redirects to,
-// which, unlike the API, has no hourly limit. page "" means Releases.
-func Latest(ctx context.Context, page string) (string, error) {
-	if page == "" {
-		page = Releases
-	}
+// which, unlike the API, has no hourly limit. page is the releases page.
+func latestRelease(ctx context.Context, page string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodHead, page+"/latest", nil)
@@ -72,7 +69,7 @@ func (in Install) Latest(ctx context.Context) (string, error) {
 	if in.Method == WinGet {
 		return latestWinGet(ctx, wingetManifests)
 	}
-	return Latest(ctx, "")
+	return latestRelease(ctx, Releases)
 }
 
 func latestWinGet(ctx context.Context, api string) (string, error) {
