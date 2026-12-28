@@ -1,0 +1,42 @@
+# Runs the install scripts from this commit against the latest published release,
+# twice: a fresh install and an update over it. Apart from ci.yml, which release.yml
+# reuses: a broken published release must not block the release that fixes it.
+name: Install scripts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-scripts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Lint install.sh
+        if: runner.os == 'Linux'
+        run: shellcheck install.sh
+
+      - name: Install and update with install.sh
+        if: runner.os != 'Windows'
+        run: |
+          sh < install.sh
+          sh < install.sh
+          "$HOME/.local/bin/lazyunity" --version
+
+      - name: Install and update with install.ps1
+        if: runner.os == 'Windows'
+        shell: cmd
+        # Windows PowerShell 5.1 with the policy a fresh Windows has
+        run: |
+          powershell -NoProfile -ExecutionPolicy Restricted -Command "$ErrorActionPreference='Stop'; 1..2 | %% { Get-Content -Raw install.ps1 | iex }" || exit /b 1
+          "%LOCALAPPDATA%\Programs\lazyunity\lazyunity.exe" --version || exit /b 1
