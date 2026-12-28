@@ -5,10 +5,8 @@ package selfupdate
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -19,11 +17,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ManeFunction/lazyunity/internal/github"
 	"github.com/ManeFunction/lazyunity/internal/launch"
 )
 
 // Releases is the page of lazyunity's releases.
-const Releases = "https://github.com/ManeFunction/lazyunity/releases"
+const Releases = github.URL + "/releases"
 
 // release is "true" in the binaries GoReleaser builds: see .goreleaser.yaml.
 var release string
@@ -31,7 +30,7 @@ var release string
 // scripts is where the tags of lazyunity are, with install.sh and install.ps1
 // in each. The app takes the script of the release it updates to, not main's,
 // which may be ahead of any release.
-var scripts = "https://raw.githubusercontent.com/ManeFunction/lazyunity"
+var scripts = "https://raw.githubusercontent.com/" + github.Repo
 
 // ---- the newest release --------------------------------------------------------
 
@@ -74,25 +73,11 @@ func (in Install) Latest(ctx context.Context) (string, error) {
 }
 
 func latestWinGet(ctx context.Context, api string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, api, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK { // 404 until the first version is accepted
-		return "", fmt.Errorf("GitHub answered %s", resp.Status)
-	}
 	var entries []struct {
 		Name string `json:"name"`
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&entries); err != nil {
+	// 404 until the first version is accepted
+	if err := github.GetJSON(ctx, nil, api, &entries); err != nil {
 		return "", err
 	}
 	latest := ""

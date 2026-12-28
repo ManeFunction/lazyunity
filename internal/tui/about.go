@@ -5,11 +5,13 @@ import (
 	"fmt"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/ManeFunction/lazyunity/internal/github"
 )
 
 const (
 	authorName  = "Ilia Petrov-Komotskii (Mane Function)"
-	repoURL     = "https://github.com/ManeFunction/lazyunity"
+	repoURL     = github.URL
 	issuesURL   = repoURL + "/issues"
 	newIssueURL = issuesURL + "/new"
 	sponsorURL  = "https://github.com/sponsors/ManeFunction"

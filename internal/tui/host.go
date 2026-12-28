@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/ManeFunction/lazyunity/internal/config"
+	"github.com/ManeFunction/lazyunity/internal/github"
 	"github.com/ManeFunction/lazyunity/internal/gitsetup"
 	"github.com/ManeFunction/lazyunity/internal/issues"
 	"github.com/ManeFunction/lazyunity/internal/launch"
@@ -122,7 +123,7 @@ func (h machine) LatestVerifiedCLI(ctx context.Context) (unitycli.Version, bool)
 }
 
 func (h machine) OpenIssues(ctx context.Context) (int, error) {
-	return issues.CountOpen(ctx, nil, "", issues.Repo)
+	return issues.CountOpen(ctx, nil, "", github.Repo)
 }
 
 func (h machine) LatestSelf(ctx context.Context) (string, error) { return h.self.Latest(ctx) }

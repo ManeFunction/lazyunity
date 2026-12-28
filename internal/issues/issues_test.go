@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/ManeFunction/lazyunity/internal/github"
 )
 
 func TestCountOpen(t *testing.T) {
@@ -14,7 +16,7 @@ func TestCountOpen(t *testing.T) {
 		w.Write([]byte(`{"total_count": 7, "items": []}`))
 	}))
 	defer srv.Close()
-	n, err := CountOpen(context.Background(), srv.Client(), srv.URL, Repo)
+	n, err := CountOpen(context.Background(), srv.Client(), srv.URL, github.Repo)
 	if err != nil || n != 7 {
 		t.Fatalf("got %d, %v", n, err)
 	}
@@ -30,7 +32,7 @@ func TestCountOpenFails(t *testing.T) {
 		"garbage":  func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(`<html>`)) },
 	} {
 		srv := httptest.NewServer(h)
-		if _, err := CountOpen(context.Background(), srv.Client(), srv.URL, Repo); err == nil {
+		if _, err := CountOpen(context.Background(), srv.Client(), srv.URL, github.Repo); err == nil {
 			t.Errorf("%s: no error", name)
 		}
 		srv.Close()
