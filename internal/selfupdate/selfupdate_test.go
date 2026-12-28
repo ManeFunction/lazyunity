@@ -3,6 +3,7 @@ package selfupdate
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -230,17 +231,22 @@ func TestAfterExit(t *testing.T) {
 	}
 }
 
-func TestVersionReadsTheProgram(t *testing.T) {
+func TestVerify(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("runs a shell script")
 	}
 	exe := filepath.Join(t.TempDir(), "lazyunity")
 	os.WriteFile(exe, []byte("#!/bin/sh\necho lazyunity v1.2.3\n"), 0o755)
-	if v := Version(context.Background(), exe); v != "1.2.3" {
-		t.Errorf("got %q", v)
+	in, ctx := Install{Method: Homebrew, Exe: exe}, context.Background()
+	if err := in.Verify(ctx, "1.2.0", "1.2.3"); err != nil {
+		t.Errorf("updated: %v", err)
 	}
-	if v := Version(context.Background(), exe+"-gone"); v != "" {
-		t.Errorf("a missing program: %q", v)
+	if err := in.Verify(ctx, "1.2.3", "1.3.0"); !errors.Is(err, ErrNotYet) {
+		t.Errorf("a package manager that is behind: %v", err)
+	}
+	in.Exe += "-gone"
+	if err := in.Verify(ctx, "1.2.0", "1.2.3"); err == nil || errors.Is(err, ErrNotYet) {
+		t.Errorf("a program that does not start: %v", err)
 	}
 }
 

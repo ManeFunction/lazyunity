@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -14,12 +15,9 @@ type latestSelfMsg struct {
 	err     error
 }
 
-// selfUpdatedMsg is the end of an update of lazyunity. version is what is
-// installed now.
-type selfUpdatedMsg struct {
-	want, version string
-	err           error
-}
+// selfUpdatedMsg is the end of an update of lazyunity; err is why there is no
+// new version to start.
+type selfUpdatedMsg struct{ err error }
 
 // latestSelfCmd asks for the newest lazyunity that this one can update to.
 func (m *Model) latestSelfCmd() tea.Cmd {
@@ -45,7 +43,7 @@ func (m *Model) aboutRow() toolRow {
 func (m *Model) selfUpdateMenu() {
 	in, v := m.host.Self(), m.selfUpdate
 	update := menuItem{label: "Update to " + v,
-		run: func(m *Model) tea.Cmd { return m.updateSelf(in, v) }}
+		run: func(m *Model) tea.Cmd { return m.updateSelf(v) }}
 	switch {
 	case in.Method == selfupdate.Unknown:
 		update.disabled = "lazyunity cannot tell how it was installed, or was built from source: update it the way you installed it"
@@ -62,42 +60,44 @@ func (m *Model) selfUpdateMenu() {
 	}))
 }
 
-func (m *Model) updateSelf(in selfupdate.Install, v string) tea.Cmd {
+func (m *Model) updateSelf(v string) tea.Cmd {
 	if m.refuseFake("updating lazyunity") || m.refuseWhileBusy("updating lazyunity") {
 		return nil
 	}
-	if in.AfterExit() {
-		if err := m.host.UpdateSelfAfterExit(in); err != nil {
+	if m.host.Self().AfterExit() {
+		if err := m.host.UpdateSelfAfterExit(); err != nil {
 			m.showError("Updating lazyunity", err)
 			return nil
 		}
 		m.quit = true
 		return nil
 	}
-	cmd, err := in.Command(v)
+	cmd, err := m.host.SelfUpdateCommand(v)
 	if err != nil {
 		m.showError("Updating lazyunity", err)
 		return nil
 	}
-	return tea.ExecProcess(cmd, func(err error) tea.Msg {
-		msg := selfUpdatedMsg{want: v, err: err}
-		if err == nil {
-			msg.version = selfupdate.Version(context.Background(), in.Exe)
-		}
-		return msg
-	})
+	return tea.ExecProcess(cmd, m.verifySelfUpdate(v))
 }
 
-// onSelfUpdated quits for main to start the new version. A package manager may
-// succeed with nothing new to install, when it gets releases later than GitHub.
+// verifySelfUpdate handles the end of the command that updates lazyunity to v.
+func (m *Model) verifySelfUpdate(v string) tea.ExecCallback {
+	h, was := m.host, m.version
+	return func(err error) tea.Msg {
+		if err == nil {
+			err = h.VerifySelfUpdate(context.Background(), was, v)
+		}
+		return selfUpdatedMsg{err: err}
+	}
+}
+
+// onSelfUpdated quits for main to start the new version.
 func (m *Model) onSelfUpdated(msg selfUpdatedMsg) {
 	switch {
+	case errors.Is(msg.err, selfupdate.ErrNotYet):
+		m.toastf(toastWarn, "%v: try again later", msg.err)
 	case msg.err != nil:
 		m.toastf(toastError, "lazyunity was not updated: %v", msg.err)
-	case msg.version == "":
-		m.toastf(toastError, "The updated lazyunity does not start: %s", m.host.Self().Exe)
-	case !selfupdate.Newer(msg.version, m.version):
-		m.toastf(toastWarn, "%s is not there yet for the way lazyunity was installed: try again later", msg.want)
 	default:
 		m.next = Next{Exec: m.host.Self().Exe}
 		m.quit = true

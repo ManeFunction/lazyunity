@@ -346,9 +346,25 @@ Read-Host | Out-Null`, pid, recipes[method].afterExit)
 		"Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','"+launch.EncodePowerShell(script)+"'")
 }
 
-// Version asks the lazyunity at exe for its version. It is "" when it does not
+// ErrNotYet is an update that ran and changed nothing: a package manager may get
+// a release later than GitHub.
+var ErrNotYet = errors.New("is not there yet for the way lazyunity was installed")
+
+// Verify checks what Command left: nil when the lazyunity to start next is
+// newer than was, the version that asked for want.
+func (in Install) Verify(ctx context.Context, was, want string) error {
+	switch v := version(ctx, in.Exe); {
+	case v == "":
+		return fmt.Errorf("its new version does not start: %s", in.Exe)
+	case !Newer(v, was):
+		return fmt.Errorf("%s %w", want, ErrNotYet)
+	}
+	return nil
+}
+
+// version asks the lazyunity at exe for its version. It is "" when it does not
 // say.
-func Version(ctx context.Context, exe string) string {
+func version(ctx context.Context, exe string) string {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	out, _ := exec.CommandContext(ctx, exe, "--version").Output()

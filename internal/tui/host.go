@@ -44,8 +44,13 @@ type host interface {
 	LatestSelf(ctx context.Context) (string, error)
 	// Self is how the running lazyunity was installed.
 	Self() selfupdate.Install
+	// SelfUpdateCommand is the process that updates lazyunity to version, to be
+	// run with the terminal handed over.
+	SelfUpdateCommand(version string) (*exec.Cmd, error)
+	// VerifySelfUpdate checks that the command left a lazyunity newer than was.
+	VerifySelfUpdate(ctx context.Context, was, want string) error
 	// UpdateSelfAfterExit opens a window that updates lazyunity once it quits.
-	UpdateSelfAfterExit(in selfupdate.Install) error
+	UpdateSelfAfterExit() error
 	// AddPackages adds packages to the project in dir with the OpenUPM CLI.
 	AddPackages(ctx context.Context, exe, dir string, packages []string) error
 	// RemovePackages removes packages from the project in dir with the OpenUPM CLI.
@@ -124,7 +129,13 @@ func (h machine) LatestSelf(ctx context.Context) (string, error) { return h.self
 
 func (h machine) Self() selfupdate.Install { return h.self }
 
-func (machine) UpdateSelfAfterExit(in selfupdate.Install) error { return in.StartAfterExit() }
+func (h machine) SelfUpdateCommand(version string) (*exec.Cmd, error) { return h.self.Command(version) }
+
+func (h machine) VerifySelfUpdate(ctx context.Context, was, want string) error {
+	return h.self.Verify(ctx, was, want)
+}
+
+func (h machine) UpdateSelfAfterExit() error { return h.self.StartAfterExit() }
 
 func (h machine) LatestOpenUPM(ctx context.Context, src config.OpenUPM) (string, error) {
 	tool := "npm"

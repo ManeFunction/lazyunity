@@ -89,7 +89,8 @@ type hostRecorder struct {
 	openIssues    int                             // what OpenIssues answers; negative: GitHub could not tell
 	latestSelf    string                          // what LatestSelf answers; empty: offline
 	self          selfupdate.Install              // how lazyunity was installed
-	selfUpdates   int                             // the updates started for after the exit
+	selfUpdates   []string                        // the updates started: the version, or "after exit"
+	verifySelf    error                           // what VerifySelfUpdate answers
 	git           *memGit                         // the git Git answers; nil: git is not installed
 	notes         map[string][]releasenotes.Block // what ReleaseNotes finds, by version
 	notesAsked    [][2]string                     // the versions asked for: from (or ""), then to
@@ -185,8 +186,15 @@ func (h *hostRecorder) LatestSelf(context.Context) (string, error) {
 
 func (h *hostRecorder) Self() selfupdate.Install { return h.self }
 
-func (h *hostRecorder) UpdateSelfAfterExit(selfupdate.Install) error {
-	h.selfUpdates++
+func (h *hostRecorder) SelfUpdateCommand(version string) (*exec.Cmd, error) {
+	h.selfUpdates = append(h.selfUpdates, version)
+	return exec.Command("true"), h.err
+}
+
+func (h *hostRecorder) VerifySelfUpdate(context.Context, string, string) error { return h.verifySelf }
+
+func (h *hostRecorder) UpdateSelfAfterExit() error {
+	h.selfUpdates = append(h.selfUpdates, "after exit")
 	return h.err
 }
 
